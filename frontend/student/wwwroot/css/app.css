@@ -1215,6 +1215,14 @@ html:not(.sandbox-route) .app-shell:not(.admin-shell) .page-loading span {
 html:not(.sandbox-route) .app-shell:not(.admin-shell) :focus-visible {
     outline-color: var(--brand);
 }
+
+html:not(.sandbox-route) .boot-screen {
+    background: radial-gradient(circle at 75% 42%, rgba(243,111,41,.055), transparent 27rem), #fff;
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .boot-line { background: #e8eaed; }
+
 .case-entry-shell { background-color: #0c0c0e; color: #f2f2f4; }
 .case-entry-card { background: rgba(22,22,24,.96); }
 .case-entry-card input { background: #111113; color: #f2f2f4; }
@@ -1325,4 +1333,446 @@ html:not(.sandbox-route) .app-shell:not(.admin-shell) :focus-visible {
     .game-header-level-slot .case-level-picker__trigger-caption { display: none; }
     .game-header-level-slot .case-level-picker__trigger-action span { display: none; }
     .game-header-level-slot .case-level-picker__trigger-action { padding: 5px; }
+}
+
+/* Light surfaces and controls for the student programming workspace. */
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .game-toolbar,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-pane,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-pane,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .workspace-pane,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-console {
+    background: #fff;
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .game-toolbar,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-pane,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-pane,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-console {
+    border-color: var(--line);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .game-toolbar select,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .toolbar-stats button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .zoom-controls button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-intro-button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .step-controls button {
+    border-color: var(--line);
+    background: #fff;
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .game-toolbar select:focus,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-config input:focus,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-config select:focus {
+    border-color: rgba(243,111,41,.65);
+    box-shadow: 0 0 0 3px rgba(243,111,41,.12);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .toolbar-stats,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .toolbar-stats button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-pane h1,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .objective-card strong,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .canvas-head span,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-head span,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-title strong {
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .toolbar-stats .sandbox-mode {
+    border-color: rgba(40,101,176,.22);
+    background: #eff5fc;
+    color: #24558c;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-pane,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-pane {
+    border-color: var(--line);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-scroll,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-library {
+    scrollbar-color: #c7cdd5 transparent;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .direction-pill {
+    background: #fff1e9;
+    color: #bd4e16;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-description,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .data-contract dd,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .hint-box summary,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .story-card p {
+    color: var(--muted);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .objective-card {
+    border-color: rgba(243,111,41,.25);
+    background: linear-gradient(135deg, #fff6f0, #fff);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .objective-card small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .mission-intro-button:hover {
+    color: #bd4e16;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .solution-rules {
+    border-color: rgba(40,101,176,.2);
+    background: #f3f7fc;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .solution-rules small { color: #24558c; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .solution-rules span { color: #364454; }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .data-contract div,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-list article,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .result-strip article,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .sandbox-test-card {
+    border-color: var(--line);
+    background: #fff;
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .data-contract dt,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-list article small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-list .hidden-tests small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .canvas-head small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .zoom-controls span,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-title > span,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-title small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-head small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .run-summary,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .run-summary b,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .run-panel > small,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .hint-box summary,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-placeholder {
+    color: var(--muted);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-list code,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .debug-readout code,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .sandbox-test-card input {
+    border-color: var(--line);
+    background: #f5f6f8;
+    color: #252b33;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-list article div span { color: var(--dim); }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-list-head b { color: var(--muted); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .workspace-pane { background: #f7f8fa; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .canvas-head { border-color: var(--line); background: #fff; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .canvas-head i { background: var(--green); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-canvas {
+    background-color: #f6f8fa;
+    background-image: radial-gradient(circle, rgba(91,105,123,.19) 1px, transparent 1.4px);
+    overscroll-behavior: contain;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-card {
+    border-color: color-mix(in srgb, var(--accent), #fff 62%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 8%, #fff), #fff 68%);
+    box-shadow: 0 8px 20px rgba(31,41,55,.13);
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-variableaction { --accent: #2865b0; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-drag strong { color: #20252c; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-drag span { color: #515c68; }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-config > span,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .variable-picker > span,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-field-preview small {
+    color: #59636e;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-config input,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-config select,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .register-display select,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .register-display input,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .loop-source-toggle button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .variable-action-buttons button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .variable-value-source button {
+    border-color: color-mix(in srgb, var(--accent, #68717d), #fff 63%);
+    background: #fff;
+    color: #252b33;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-config.readonly b,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .register-value input,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-demo-field code,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-field-preview code {
+    border-color: var(--line);
+    background: #f7f8fa;
+    color: #252b33;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .register-display label > span { color: #39766e; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .register-value input { color: #176d64; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-port i { border-color: #fff; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-port span { background: rgba(255,255,255,.96); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .condition-config button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .loop-source-toggle button.active,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .variable-action-buttons button.active,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .variable-value-source button.active {
+    border-color: color-mix(in srgb, var(--accent), #fff 48%);
+    background: color-mix(in srgb, var(--accent) 10%, #fff);
+    color: color-mix(in srgb, var(--accent), #15191e 18%);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-output .node-config.has-expected,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .debug-readout {
+    border-color: rgba(147,96,0,.22);
+    background: #fff8e8;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-output .node-config.has-expected b,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .debug-readout .expected-row code { color: #805500; }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-port.input-port { color: #287a45; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-port.done-port { color: #287a45; }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .delete-node,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-help-button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .preview-grip {
+    border-color: var(--line);
+    background: rgba(255,255,255,.95);
+    color: #59636e;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-runtime {
+    border-color: rgba(40,101,176,.25);
+    background: #f0f6fc;
+    box-shadow: 0 4px 12px rgba(31,41,55,.14);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-runtime span { color: #4f6e8c; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-runtime b { color: #25394d; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-pass { box-shadow: 0 0 0 2px rgba(40,122,69,.24), 0 0 20px rgba(40,122,69,.13); }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-error { box-shadow: 0 0 0 2px rgba(184,50,56,.35), 0 0 20px rgba(184,50,56,.12); }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .node-running { box-shadow: 0 0 0 2px rgba(40,101,176,.38), 0 0 24px rgba(40,101,176,.15); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .test-console { border-color: var(--line); }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-title { border-color: var(--line); }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-title strong.passed { color: #287a45; background: #edf7ef; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .console-title strong.failed { color: #b83238; background: #fff0f0; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .result-strip .pass > b { color: #287a45; background: #edf7ef; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .result-strip .fail > b { color: #b83238; background: #fff0f0; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .result-strip article strong { color: var(--text); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-block {
+    border-color: color-mix(in srgb, var(--accent), #fff 62%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, #fff), #fff 72%);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .kind-variableaction { --accent: #2865b0; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .library-block > b { color: var(--muted); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .run-panel {
+    border-color: var(--line);
+    background: #f7f8fa;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .run-button,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .complete-actions .primary {
+    border: 0;
+    background: var(--brand);
+    color: #24160f;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .run-button:hover:not(:disabled),
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .complete-actions .primary:hover {
+    background: #ff8648;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .stop-button {
+    border-color: rgba(184,50,56,.28);
+    background: #fff1f1;
+    color: #a42b31;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .step-button {
+    border-color: rgba(40,101,176,.25);
+    background: #f0f6fc;
+    color: #24558c;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .story-card {
+    background: linear-gradient(90deg, rgba(40,101,176,.08), transparent);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .story-card p { color: var(--muted); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-help-backdrop,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-backdrop,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-intro-backdrop {
+    background: rgba(31,41,55,.38);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-help-modal,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-modal,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-intro-modal {
+    border-color: color-mix(in srgb, var(--accent, var(--intro-accent, var(--brand))), #fff 65%);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent, var(--intro-accent, var(--brand))) 7%, #fff), #fff 72%);
+    box-shadow: 0 20px 60px rgba(31,41,55,.2);
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-modal { border-color: rgba(40,122,69,.24); }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-help-modal h2,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-modal h2,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-intro-modal h2 { color: var(--text); }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .help-content > p,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .help-content ol,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-modal > p,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-intro-modal > p {
+    color: var(--muted);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .help-preview,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-media,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-demo-field,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-block-visual {
+    border-color: var(--line);
+    background-color: #f7f8fa;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .help-close,
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .complete-actions .secondary {
+    border-color: var(--line);
+    background: #fff;
+    color: var(--text);
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-progress i { background: #e2e6eb; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-progress i.complete { background: #aab3bd; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .intro-value-chip { color: #315a3d; }
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues {
+    border-color: rgba(184,50,56,.25);
+    background: #fff3f3;
+}
+
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues strong { color: #a42b31; }
+html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues span { color: #62484a; }
+
+@media (max-width: 720px) {
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-width: 0;
+        overflow: clip;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .mission-pane,
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .workspace-pane,
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .library-pane {
+        width: 100%;
+        min-width: 0;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .mission-scroll {
+        height: auto;
+        max-height: none;
+        padding: 20px 16px 24px;
+        overflow: visible;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .workspace-pane {
+        min-height: 0;
+        grid-template-rows: 52px minmax(380px, 56dvh) 168px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .canvas-head {
+        min-width: 0;
+        padding-inline: 12px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .canvas-head > div:first-child {
+        min-width: 0;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .zoom-controls button {
+        width: 38px;
+        height: 38px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .node-canvas {
+        min-width: 0;
+        width: 100%;
+        overscroll-behavior: contain;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .library-pane {
+        min-height: 0;
+        border-top: 1px solid var(--line);
+        border-left: 0;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .block-library {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 12px 14px 18px;
+        overflow: visible;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .library-block {
+        width: 100%;
+        min-height: 76px;
+        margin: 0;
+        padding: 12px 46px 12px 14px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .library-node-entry {
+        width: 100%;
+        margin: 0;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .run-panel {
+        padding: 12px 14px 16px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .run-button,
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .stop-button {
+        min-height: 44px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .test-console {
+        min-width: 0;
+        width: 100%;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .result-strip {
+        max-width: 100%;
+        overscroll-behavior-inline: contain;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-help-backdrop,
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-backdrop {
+        padding: 12px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-help-modal,
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .level-complete-modal {
+        width: 100%;
+        min-height: 0;
+        max-height: calc(100dvh - 24px);
+        padding: 24px 18px;
+        overflow: auto;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .block-help-modal {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .help-preview {
+        min-height: 220px;
+    }
 }
