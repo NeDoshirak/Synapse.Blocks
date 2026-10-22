@@ -200,3 +200,59 @@
     .markdown-step-footer { align-items: stretch; flex-direction: column; padding-top: 16px; }
     .markdown-step-footer button { width: 100%; }
 }
+
+/* Student learning content uses the same light reading palette as the guide. */
+.markdown-learning-page { color: #252b33; }
+.markdown-learning-section { color: #68727e; }
+.markdown-step-card { color: #252b33; }
+.markdown-step-header { border-color: #e1e5e9; }
+.markdown-step-header h1,
+.markdown-step-content ::deep h1,
+.markdown-step-content ::deep h2,
+.markdown-step-content ::deep h3,
+.markdown-step-content ::deep h4 { color: #20252c; }
+.markdown-step-status { border-left-color: #5b9a69; color: #397448; }
+.markdown-step-content { color: #3b4550; }
+.markdown-step-content ::deep a { color: #b84e19; text-decoration-color: rgb(184 78 25 / 38%); }
+.markdown-step-content ::deep blockquote { color: #58636e; }
+.markdown-step-content ::deep pre {
+    border-color: #e0e4e8;
+    background: #f5f6f8;
+    color: #26313d;
+}
+.markdown-step-content ::deep :not(pre) > code {
+    border-color: #e0e4e8;
+    background: #f4f5f7;
+    color: #9b4318;
+}
+.markdown-step-content ::deep th,
+.markdown-step-content ::deep td { border-color: #dfe3e8; }
+.markdown-step-content ::deep th { background: #f1f3f5; color: #252b33; }
+.markdown-step-content ::deep img { border-color: #dfe3e8; }
+.markdown-step-content ::deep hr { border-top-color: #e1e5e9; }
+.markdown-step-content ::deep .katex-display,
+.markdown-step-content ::deep .mermaid {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+}
+.markdown-step-content ::deep .mermaid svg { max-width: none; min-width: max-content; }
+.markdown-step-error {
+    border-left-color: #b83b3e;
+    background: #fff1f1;
+    color: #8e252b;
+}
+.markdown-step-finished {
+    border-left-color: #d85c20;
+    background: #fff4ed;
+    color: #8f4017;
+}
+.markdown-step-footer { border-top-color: #e1e5e9; }
+.markdown-step-footer > span { color: #59636e; }
+
+@media (max-width: 700px) {
+    .markdown-learning-page { width: calc(100% - 32px); }
+    .markdown-step-content { min-width: 0; overflow-wrap: anywhere; }
+    .markdown-step-content ::deep pre { padding: 13px 14px; }
+    .markdown-step-content ::deep table { overscroll-behavior-inline: contain; }
+}

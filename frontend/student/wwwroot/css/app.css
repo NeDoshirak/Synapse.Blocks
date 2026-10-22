@@ -1662,12 +1662,21 @@ html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues span { color
 
 @media (max-width: 720px) {
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout {
-        display: block;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 52px minmax(380px, 56dvh) auto auto;
         width: 100%;
         height: auto;
         min-width: 0;
         overflow: clip;
     }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .mission-pane { grid-row: 1; }
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .workspace-pane { display: contents; }
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .canvas-head { grid-row: 2; }
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .node-canvas { grid-row: 3; height: 100%; }
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .library-pane { grid-row: 4; }
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .test-console { grid-row: 5; min-height: 168px; }
 
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .mission-pane,
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .workspace-pane,
@@ -1685,7 +1694,6 @@ html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues span { color
 
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .workspace-pane {
         min-height: 0;
-        grid-template-rows: 52px minmax(380px, 56dvh) 168px;
     }
 
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .canvas-head {
@@ -1743,10 +1751,7 @@ html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues span { color
         min-height: 44px;
     }
 
-    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .test-console {
-        min-width: 0;
-        width: 100%;
-    }
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .test-console { min-width: 0; width: 100%; }
 
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .child-game-layout .result-strip {
         max-width: 100%;
@@ -1774,5 +1779,79 @@ html:not(.sandbox-route) .app-shell:not(.admin-shell) .graph-issues span { color
 
     html:not(.sandbox-route) .app-shell:not(.admin-shell) .help-preview {
         min-height: 220px;
+    }
+}
+
+/* The QR case-entry route is a student screen outside the shared app shell. */
+.case-entry-shell {
+    min-height: 100dvh;
+    padding: clamp(16px, 5vw, 32px);
+    background-color: #fff;
+    color: #252b33;
+}
+
+.case-entry-card {
+    width: min(520px, 100%);
+    padding: clamp(24px, 7vw, 48px);
+    border-color: rgba(243,111,41,.24);
+    background: #fff;
+    box-shadow: 0 22px 72px rgba(31,41,55,.12);
+}
+
+.case-entry-eyebrow { color: #b84e19; }
+.case-entry-card h1 { color: #20252c; overflow-wrap: anywhere; }
+.case-entry-card p { color: #59636e; }
+.case-entry-card label { color: #343d47; }
+.case-entry-card input {
+    min-height: 48px;
+    border-color: #d5dbe1;
+    background: #fff;
+    color: #252b33;
+}
+.case-entry-card input::placeholder { color: #7a8591; }
+.case-entry-card input:focus { border-color: var(--case-accent); }
+.case-entry-submit { min-height: 48px; }
+.case-entry-resume {
+    min-height: 48px;
+    border-color: #d5dbe1;
+    background: #fff;
+    color: #343d47;
+}
+.case-entry-resume:hover { border-color: #b8c0c9; background: #f7f8fa; }
+.case-entry-privacy { border-top-color: #e1e5e9; color: #68727e; }
+.case-entry-error { background: #fff1f1; color: #8e252b; }
+.case-entry-loader { background: #e8eaed; }
+
+@media (max-width: 480px) {
+    .case-entry-shell { align-items: start; padding: 16px; }
+    .case-entry-card { border-radius: 18px; }
+    .case-entry-icon { margin: 22px 0 18px; }
+    .case-entry-card form { margin-top: 22px; }
+    .case-entry-resume { line-height: 1.35; }
+}
+
+@media (max-width: 720px) {
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .app-header:not(.game-app-header) {
+        height: auto;
+        min-height: 68px;
+        padding: 10px 14px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .app-header:not(.game-app-header) .main-nav {
+        width: 100%;
+        min-width: 0;
+        height: 44px;
+        justify-self: stretch;
+        gap: 2px;
+    }
+
+    html:not(.sandbox-route) .app-shell:not(.admin-shell) .app-header:not(.game-app-header) .main-nav a {
+        min-width: 0;
+        flex: 1 1 0;
+        padding-inline: 2px;
+        font-size: clamp(9px, 2.8vw, 12px);
+        white-space: nowrap;
     }
 }
