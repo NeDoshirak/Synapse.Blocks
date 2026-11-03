@@ -1,0 +1,43 @@
+name: Build and deploy release on VM
+
+on:
+  push:
+    branches:
+      - release
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-deploy
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    name: Build and restart Synapse.Blocks
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out release branch
+        uses: actions/checkout@v6
+
+      - name: Build and start containers
+        shell: bash
+        run: |
+          test -f /opt/synapse-blocks/.env || {
+            echo "Missing /opt/synapse-blocks/.env on the deployment VM." >&2
+            exit 1
+          }
+          docker compose \
+            --project-name synapse-blocks \
+            --env-file /opt/synapse-blocks/.env \
+            up --build --detach --remove-orphans
+
+      - name: Check API readiness
+        shell: bash
+        run: |
+          web_port="$(sed -n 's/^WEB_PORT=//p' /opt/synapse-blocks/.env | tail -n 1)"
+          web_port="${web_port:-8080}"
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 3 \
+            "http://127.0.0.1:${web_port}/health/ready"
