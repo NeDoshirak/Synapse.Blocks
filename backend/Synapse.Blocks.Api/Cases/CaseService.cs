@@ -136,7 +136,7 @@ public sealed class CaseService(AppDbContext db)
             .ToArray();
         var steps = orderedItems.Select((entry, index) =>
         {
-            var title = entry.item.LevelVersion?.Title ?? entry.item.MarkdownPageVersion?.Title ?? "";
+            var title = entry.item.LevelVersion?.Title ?? entry.item.FactoryLevelVersion?.Title ?? entry.item.MarkdownPageVersion?.Title ?? "";
             title = EffectiveTitle(entry.item.DisplayTitle, title);
             if (entry.item.Kind == CaseContentItem.MarkdownKind)
             {
@@ -146,6 +146,17 @@ public sealed class CaseService(AppDbContext db)
                     assetId => $"/api/student/cases/{shareToken}/markdown-assets/{assetId:D}/content");
                 return new StudentCaseStepDto(entry.item.Id, CaseContentItem.MarkdownKind, index + 1,
                     entry.section.Order, entry.section.Title, title, null, null, html, false);
+            }
+
+            if (entry.item.Kind == CaseContentItem.FactoryKind)
+            {
+                var factoryVersion = entry.item.FactoryLevelVersion
+                    ?? throw new InvalidOperationException("A factory case item is missing its pinned version.");
+                var factoryDefinition = JsonSerializer.Deserialize<FactoryLevelDefinition>(factoryVersion.DefinitionJson, JsonOptions)
+                    ?? throw new InvalidOperationException("Factory level definition snapshot is invalid.");
+                return new StudentCaseStepDto(entry.item.Id, CaseContentItem.FactoryKind, index + 1,
+                    entry.section.Order, entry.section.Title, title, null, null, null, false,
+                    factoryVersion.Id, factoryDefinition);
             }
 
             var levelVersion = entry.item.LevelVersion
@@ -164,6 +175,7 @@ public sealed class CaseService(AppDbContext db)
 
     private IQueryable<TeacherCase> OwnedCaseQuery(string ownerId) => db.TeacherCases
         .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.LevelVersion)
+        .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.FactoryLevelVersion)
         .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.MarkdownPageVersion).ThenInclude(version => version!.Page)
         .Include(item => item.ShareLinks)
         .Where(item => item.OwnerId == ownerId);
@@ -200,9 +212,14 @@ public sealed class CaseService(AppDbContext db)
             foreach (var content in section.Items.Where(content => content is not null))
             {
                 var kind = NormalizeKind(content.Kind);
-                if (kind == CaseContentItem.LevelKind && (content.LevelVersionId is null || content.MarkdownPageVersionId is not null)
-                    || kind == CaseContentItem.MarkdownKind && (content.MarkdownPageVersionId is null || content.LevelVersionId is not null)
-                    || kind is not (CaseContentItem.LevelKind or CaseContentItem.MarkdownKind))
+                var referenceCount = (content.LevelVersionId is not null ? 1 : 0)
+                    + (content.FactoryLevelVersionId is not null ? 1 : 0)
+                    + (content.MarkdownPageVersionId is not null ? 1 : 0);
+                if (referenceCount != 1
+                    || kind == CaseContentItem.LevelKind && content.LevelVersionId is null
+                    || kind == CaseContentItem.FactoryKind && content.FactoryLevelVersionId is null
+                    || kind == CaseContentItem.MarkdownKind && content.MarkdownPageVersionId is null
+                    || kind is not (CaseContentItem.LevelKind or CaseContentItem.FactoryKind or CaseContentItem.MarkdownKind))
                     errors["sections"] = ["Each content item must reference exactly one supported content version."];
                 if (content.DisplayTitle?.Trim().Length is > 200)
                     errors["sections"] = ["Custom content names cannot exceed 200 characters."];
@@ -218,6 +235,10 @@ public sealed class CaseService(AppDbContext db)
             .Select(item => item.LevelVersionId!.Value).ToArray();
         if (levelVersionIds.Distinct().Count() != levelVersionIds.Length)
             errors["sections"] = ["A level version can only appear once across all sections."];
+        var factoryVersionIds = inputs.Where(item => NormalizeKind(item.Kind) == CaseContentItem.FactoryKind && item.FactoryLevelVersionId is not null)
+            .Select(item => item.FactoryLevelVersionId!.Value).ToArray();
+        if (factoryVersionIds.Distinct().Count() != factoryVersionIds.Length)
+            errors["sections"] = ["A factory level version can only appear once across all sections."];
         if (errors.Count != 0) throw new CaseValidationException(errors);
 
         var pageVersionIds = inputs.Where(item => NormalizeKind(item.Kind) == CaseContentItem.MarkdownKind)
@@ -228,22 +249,30 @@ public sealed class CaseService(AppDbContext db)
         var pageVersions = await db.MarkdownPageVersions.Include(version => version.Page)
             .Where(version => pageVersionIds.Contains(version.Id) && version.Page.OwnerId == ownerId && !version.Page.IsArchived)
             .ToListAsync(cancellationToken);
-        if (levelVersions.Count != levelVersionIds.Length || pageVersions.Count != pageVersionIds.Length)
+        var factoryVersions = await db.FactoryLevelVersions.Include(version => version.FactoryLevel)
+            .Where(version => factoryVersionIds.Contains(version.Id) && version.FactoryLevel.OwnerId == ownerId)
+            .ToListAsync(cancellationToken);
+        if (levelVersions.Count != levelVersionIds.Length || pageVersions.Count != pageVersionIds.Length
+            || factoryVersions.Count != factoryVersionIds.Length)
             throw new CaseValidationException(new Dictionary<string, string[]>
             {
-                ["sections"] = ["One or more selected level or Markdown page versions are unavailable to this set owner."]
+                ["sections"] = ["One or more selected content versions are unavailable to this set owner."]
             });
 
         var levelsById = levelVersions.ToDictionary(version => version.Id);
+        var factoryLevelsById = factoryVersions.ToDictionary(version => version.Id);
         var pagesById = pageVersions.ToDictionary(version => version.Id);
         return safeSections.Select(section => new ValidatedCaseSection(
             NormalizeOptional(section.Title),
             section.Items!.Where(content => content is not null).Select(content =>
             {
                 var kind = NormalizeKind(content.Kind);
-                return kind == CaseContentItem.LevelKind
-                    ? new ValidatedCaseContentItem(kind, levelsById[content.LevelVersionId!.Value], null, NormalizeOptional(content.DisplayTitle))
-                    : new ValidatedCaseContentItem(kind, null, pagesById[content.MarkdownPageVersionId!.Value], NormalizeOptional(content.DisplayTitle));
+                return kind switch
+                {
+                    CaseContentItem.LevelKind => new ValidatedCaseContentItem(kind, levelsById[content.LevelVersionId!.Value], null, null, NormalizeOptional(content.DisplayTitle)),
+                    CaseContentItem.FactoryKind => new ValidatedCaseContentItem(kind, null, factoryLevelsById[content.FactoryLevelVersionId!.Value], null, NormalizeOptional(content.DisplayTitle)),
+                    _ => new ValidatedCaseContentItem(kind, null, null, pagesById[content.MarkdownPageVersionId!.Value], NormalizeOptional(content.DisplayTitle))
+                };
             }).ToArray())).ToList();
     }
 
@@ -264,6 +293,8 @@ public sealed class CaseService(AppDbContext db)
                 Kind = item.Kind,
                 LevelVersionId = item.LevelVersion?.Id,
                 LevelVersion = item.LevelVersion,
+                FactoryLevelVersionId = item.FactoryLevelVersion?.Id,
+                FactoryLevelVersion = item.FactoryLevelVersion,
                 MarkdownPageVersionId = item.MarkdownPageVersion?.Id,
                 MarkdownPageVersion = item.MarkdownPageVersion,
                 Order = itemOrder,
@@ -295,9 +326,10 @@ public sealed class CaseService(AppDbContext db)
                 content.LevelVersionId,
                 content.MarkdownPageVersionId,
                 content.Order,
-                content.LevelVersion?.Title ?? content.MarkdownPageVersion?.Title ?? "",
+                content.LevelVersion?.Title ?? content.FactoryLevelVersion?.Title ?? content.MarkdownPageVersion?.Title ?? "",
                 content.DisplayTitle,
-                content.MarkdownPageVersion?.Page.IsBuiltIn ?? false)).ToArray())).ToArray();
+                content.MarkdownPageVersion?.Page.IsBuiltIn ?? false,
+                content.FactoryLevelVersionId)).ToArray())).ToArray();
         return new TeacherCaseDto(
             item.Id,
             item.CaseType,
@@ -312,7 +344,7 @@ public sealed class CaseService(AppDbContext db)
     }
 
     private sealed record ValidatedCaseSection(string? Title, IReadOnlyList<ValidatedCaseContentItem> Items);
-    private sealed record ValidatedCaseContentItem(string Kind, LevelVersionEntity? LevelVersion, MarkdownPageVersion? MarkdownPageVersion, string? DisplayTitle);
+    private sealed record ValidatedCaseContentItem(string Kind, LevelVersionEntity? LevelVersion, FactoryLevelVersionEntity? FactoryLevelVersion, MarkdownPageVersion? MarkdownPageVersion, string? DisplayTitle);
 
     private static JsonSerializerOptions CreateJsonOptions()
     {

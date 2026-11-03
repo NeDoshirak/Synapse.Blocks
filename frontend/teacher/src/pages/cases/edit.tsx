@@ -6,7 +6,7 @@ import { CaseSectionsEditor } from "../../components/cases/CaseSectionsEditor";
 import { CaseReport as CaseReportView } from "../../components/reports/CaseReport";
 import { canPublishCase, createCaseSection } from "../../resources/caseOrder";
 import { apiClient } from "../../providers/apiClient";
-import type { CaseProgressionMode, CaseReport, CaseSectionDraft, MarkdownPage, TeacherCase, TeacherLevel } from "../../types/api";
+import type { CaseProgressionMode, CaseReport, CaseSectionDraft, FactoryTeacherLevel, MarkdownPage, TeacherCase, TeacherLevel } from "../../types/api";
 
 function toDrafts(item: TeacherCase): CaseSectionDraft[] {
   return item.sections
@@ -19,6 +19,7 @@ function toDrafts(item: TeacherCase): CaseSectionDraft[] {
         clientId: content.id,
         kind: content.kind,
         ...(content.levelVersionId ? { levelVersionId: content.levelVersionId } : {}),
+        ...(content.factoryLevelVersionId ? { factoryLevelVersionId: content.factoryLevelVersionId } : {}),
         ...(content.markdownPageVersionId ? { markdownPageVersionId: content.markdownPageVersionId } : {}),
         displayTitle: content.displayTitle ?? "",
         canonicalTitle: content.title,
@@ -31,6 +32,7 @@ export default function CaseEdit({ create = false }: { create?: boolean }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [levels, setLevels] = useState<TeacherLevel[]>([]);
+  const [factoryLevels, setFactoryLevels] = useState<FactoryTeacherLevel[]>([]);
   const [markdownPages, setMarkdownPages] = useState<MarkdownPage[]>([]);
   const [item, setItem] = useState<TeacherCase>();
   const [report, setReport] = useState<CaseReport>();
@@ -45,6 +47,7 @@ export default function CaseEdit({ create = false }: { create?: boolean }) {
 
   useEffect(() => {
     void apiClient.request("/api/teacher/levels").then(value => setLevels(value as TeacherLevel[]));
+    void apiClient.request("/api/teacher/factory-levels").then(value => setFactoryLevels(value as FactoryTeacherLevel[]));
     void apiClient.request("/api/teacher/markdown-pages/").then(value => setMarkdownPages(value as MarkdownPage[]));
     if (!create && id) {
       void apiClient.request(`/api/teacher/cases/${id}`).then(value => {
@@ -78,6 +81,7 @@ export default function CaseEdit({ create = false }: { create?: boolean }) {
         items: section.items.map(content => ({
           kind: content.kind,
           levelVersionId: content.levelVersionId ?? null,
+          factoryLevelVersionId: content.factoryLevelVersionId ?? null,
           markdownPageVersionId: content.markdownPageVersionId ?? null,
           displayTitle: content.displayTitle.trim() || null,
         })),
@@ -161,7 +165,7 @@ export default function CaseEdit({ create = false }: { create?: boolean }) {
       <Space direction="vertical" style={{ width: "100%" }} size="middle">
         <Input size="large" placeholder="Название набора" value={title} disabled={item?.archived} onChange={event => setTitle(event.target.value)} />
         <Input.TextArea rows={2} placeholder="Описание для учеников" value={description} disabled={item?.archived} onChange={event => setDescription(event.target.value)} />
-        <CaseSectionsEditor levels={levels} markdownPages={markdownPages} sections={sections} progressionMode={progressionMode} onProgressionModeChange={setProgressionMode} disabled={item?.archived} onChange={setSections} />
+        <CaseSectionsEditor levels={levels} factoryLevels={factoryLevels} markdownPages={markdownPages} sections={sections} progressionMode={progressionMode} onProgressionModeChange={setProgressionMode} disabled={item?.archived} onChange={setSections} />
         <Space wrap>
           {item?.archived
             ? <Button type="primary" onClick={restore}>Восстановить набор</Button>

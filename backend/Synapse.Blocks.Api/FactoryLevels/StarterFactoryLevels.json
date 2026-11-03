@@ -1,0 +1,132 @@
+[
+  {
+    "order": 1,
+    "title": "Первая плавка",
+    "description": "Добывай железную руду и переправь её в плавильню. Готовую пластину отправь в приёмник.",
+    "storyIntro": "Инженерный факультет запускает первую учебную линию. В карьере есть железная руда, но до мастерской её нужно доставить.",
+    "storySuccess": "Первая партия железных пластин сошла с линии. Цех готов к следующей задаче.",
+    "objective": "Доставь 1 железную пластину в приёмник.",
+    "gridSize": 8,
+    "tickLimit": 100,
+    "deposits": [{ "x": 0, "y": 3, "resource": "Железная руда", "quantity": 12, "ticksPerItem": 2 }],
+    "deliveryX": 7,
+    "deliveryY": 3,
+    "allowedBuildings": ["Miner", "Conveyor", "Smelter"],
+    "recipes": [
+      { "building": "Smelter", "inputs": [{ "item": "Железная руда", "count": 1 }], "outputItem": "Железная пластина", "outputCount": 1, "processingTicks": 2 }
+    ],
+    "targetItem": "Железная пластина",
+    "targetCount": 1
+  },
+  {
+    "order": 2,
+    "title": "Обходной маршрут",
+    "description": "На пути к плавильне нужно обогнуть скалу. Поворачивай конвейеры по клеткам.",
+    "storyIntro": "Медный карьер расположен выше цеха, а старая скала перекрывает прямую дорогу. Спроектируй поворотную линию.",
+    "storySuccess": "Медные пластины доставлены. Линия с поворотами работает без остановки.",
+    "objective": "Доставь 2 медные пластины в приёмник.",
+    "gridSize": 8,
+    "tickLimit": 160,
+    "deposits": [{ "x": 1, "y": 1, "resource": "Медная руда", "quantity": 20, "ticksPerItem": 2 }],
+    "blockedCells": [{ "x": 3, "y": 1 }, { "x": 3, "y": 2 }],
+    "deliveryX": 6,
+    "deliveryY": 6,
+    "allowedBuildings": ["Miner", "Conveyor", "Smelter"],
+    "recipes": [
+      { "building": "Smelter", "inputs": [{ "item": "Медная руда", "count": 1 }], "outputItem": "Медная пластина", "outputCount": 1, "processingTicks": 3 }
+    ],
+    "targetItem": "Медная пластина",
+    "targetCount": 2
+  },
+  {
+    "order": 3,
+    "title": "Сборка шестерён",
+    "description": "Пластина сама по себе ещё не деталь. Доставь две пластины в сборочный станок.",
+    "storyIntro": "Механический цех просит три шестерни. Для каждой нужны две железные пластины, поэтому проверь, хватает ли руды.",
+    "storySuccess": "Шестерни собраны и отправлены в приёмник. Ты связал добычу, плавку и сборку в одну цепочку.",
+    "objective": "Собери и доставь 3 шестерни.",
+    "gridSize": 12,
+    "tickLimit": 320,
+    "deposits": [{ "x": 0, "y": 5, "resource": "Железная руда", "quantity": 48, "ticksPerItem": 1 }],
+    "deliveryX": 11,
+    "deliveryY": 5,
+    "allowedBuildings": ["Miner", "Conveyor", "Smelter", "Assembler"],
+    "recipes": [
+      { "building": "Smelter", "inputs": [{ "item": "Железная руда", "count": 1 }], "outputItem": "Железная пластина", "outputCount": 1, "processingTicks": 2 },
+      { "building": "Assembler", "inputs": [{ "item": "Железная пластина", "count": 2 }], "outputItem": "Шестерня", "outputCount": 1, "processingTicks": 4 }
+    ],
+    "targetItem": "Шестерня",
+    "targetCount": 3
+  },
+  {
+    "order": 4,
+    "title": "Электронная деталь",
+    "description": "Проведи железо и медь по разным веткам, переплавь их и сведи потоки у сборочного станка.",
+    "storyIntro": "Лаборатории нужна партия электронных деталей. Их собирают из железной и медной пластины, полученных из разных карьеров.",
+    "storySuccess": "Электронные детали готовы. Две независимые линии встретились в одной точке сборки.",
+    "objective": "Собери и доставь 3 электронные детали из железных и медных пластин.",
+    "gridSize": 12,
+    "tickLimit": 420,
+    "deposits": [
+      { "x": 0, "y": 2, "resource": "Железная руда", "quantity": 48, "ticksPerItem": 1 },
+      { "x": 0, "y": 8, "resource": "Медная руда", "quantity": 48, "ticksPerItem": 1 }
+    ],
+    "deliveryX": 10,
+    "deliveryY": 5,
+    "allowedBuildings": ["Miner", "Conveyor", "Smelter", "Assembler"],
+    "recipes": [
+      { "building": "Smelter", "inputs": [{ "item": "Железная руда", "count": 1 }], "outputItem": "Железная пластина", "outputCount": 1, "processingTicks": 2 },
+      { "building": "Smelter", "inputs": [{ "item": "Медная руда", "count": 1 }], "outputItem": "Медная пластина", "outputCount": 1, "processingTicks": 3 },
+      { "building": "Assembler", "inputs": [{ "item": "Железная пластина", "count": 1 }, { "item": "Медная пластина", "count": 1 }], "outputItem": "Электронная деталь", "outputCount": 1, "processingTicks": 5 }
+    ],
+    "targetItem": "Электронная деталь",
+    "targetCount": 3
+  },
+  {
+    "order": 5,
+    "title": "Разделительный цех",
+    "description": "Раздели поток железных пластин на две линии, собери шестерни и сведи готовые детали к приёмнику.",
+    "storyIntro": "Плавильня теперь питает сразу две прессовые линии. Разделитель чередует поток между прямым и боковым выходом, а соединитель собирает шестерни обратно в одну ленту.",
+    "storySuccess": "Обе ветки работают, а соединитель свёл их в единую линию готовых деталей.",
+    "objective": "Собери 6 шестерён на двух прессовых линиях.",
+    "gridSize": 12,
+    "tickLimit": 360,
+    "deposits": [{ "x": 0, "y": 5, "resource": "Железная руда", "quantity": 48, "ticksPerItem": 1 }],
+    "deliveryX": 11,
+    "deliveryY": 6,
+    "allowedBuildings": ["Miner", "Conveyor", "Merger", "Splitter", "Smelter", "Press"],
+    "recipes": [
+      { "building": "Smelter", "inputs": [{ "item": "Железная руда", "count": 1 }], "outputItem": "Железная пластина", "outputCount": 1, "processingTicks": 2 },
+      { "building": "Press", "inputs": [{ "item": "Железная пластина", "count": 1 }], "outputItem": "Шестерня", "outputCount": 1, "processingTicks": 3 }
+    ],
+    "targetItem": "Шестерня",
+    "targetCount": 6
+  },
+  {
+    "order": 6,
+    "title": "Лаборатория материалов",
+    "description": "Проведи три сырьевых потока через дробилку, реактор, плавильню и пресс, затем собери сенсор.",
+    "storyIntro": "В лаборатории один станок дробит камень, второй переплавляет медную руду, а реактор соединяет порошок с нефтяным компонентом. Пресс и сборщик превращают материалы в готовый сенсор.",
+    "storySuccess": "Ты связал добычу, механическую и химическую обработку, прессование и финальную сборку.",
+    "objective": "Собери 3 сенсора из трёх разных потоков сырья.",
+    "gridSize": 16,
+    "tickLimit": 500,
+    "deposits": [
+      { "x": 0, "y": 1, "resource": "Каменная руда", "quantity": 40, "ticksPerItem": 1 },
+      { "x": 0, "y": 8, "resource": "Нефтяной компонент", "quantity": 40, "ticksPerItem": 1 },
+      { "x": 0, "y": 12, "resource": "Медная руда", "quantity": 40, "ticksPerItem": 1 }
+    ],
+    "deliveryX": 12,
+    "deliveryY": 5,
+    "allowedBuildings": ["Miner", "Conveyor", "Merger", "Splitter", "Crusher", "Smelter", "ChemicalPlant", "Press", "Assembler"],
+    "recipes": [
+      { "building": "Crusher", "inputs": [{ "item": "Каменная руда", "count": 1 }], "outputItem": "Минеральный порошок", "outputCount": 1, "processingTicks": 2 },
+      { "building": "Smelter", "inputs": [{ "item": "Медная руда", "count": 1 }], "outputItem": "Медная пластина", "outputCount": 1, "processingTicks": 3 },
+      { "building": "ChemicalPlant", "inputs": [{ "item": "Минеральный порошок", "count": 1 }, { "item": "Нефтяной компонент", "count": 1 }], "outputItem": "Полимер", "outputCount": 1, "processingTicks": 4 },
+      { "building": "Press", "inputs": [{ "item": "Полимер", "count": 1 }, { "item": "Медная пластина", "count": 1 }], "outputItem": "Печатная плата", "outputCount": 1, "processingTicks": 4 },
+      { "building": "Assembler", "inputs": [{ "item": "Печатная плата", "count": 1 }], "outputItem": "Сенсор", "outputCount": 1, "processingTicks": 5 }
+    ],
+    "targetItem": "Сенсор",
+    "targetCount": 3
+  }
+]

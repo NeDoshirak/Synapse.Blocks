@@ -44,6 +44,7 @@ public sealed class AttemptService(AppDbContext db, MarkdownRenderer markdownRen
         if (participant is null) return null;
         var set = await db.TeacherCases.AsNoTracking()
             .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.LevelVersion)
+            .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.FactoryLevelVersion)
             .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.MarkdownPageVersion)
             .SingleOrDefaultAsync(item => item.Id == caseId && item.IsPublished && !item.Archived, cancellationToken);
         if (set is null) return null;
@@ -75,9 +76,10 @@ public sealed class AttemptService(AppDbContext db, MarkdownRenderer markdownRen
             Kind = entry.item.Kind,
             SectionOrder = entry.section.Order,
             SectionTitle = entry.section.Title,
-            Title = EffectiveTitle(entry.item.DisplayTitle,
-                entry.item.LevelVersion?.Title ?? entry.item.MarkdownPageVersion?.Title ?? ""),
+                Title = EffectiveTitle(entry.item.DisplayTitle,
+                entry.item.LevelVersion?.Title ?? entry.item.FactoryLevelVersion?.Title ?? entry.item.MarkdownPageVersion?.Title ?? ""),
             LevelVersionId = entry.item.LevelVersionId,
+            FactoryLevelVersionId = entry.item.FactoryLevelVersionId,
             MarkdownPageVersionId = entry.item.MarkdownPageVersionId,
             Markdown = entry.item.Kind == CaseContentItem.MarkdownKind ? entry.item.MarkdownPageVersion!.Markdown : null
         }).ToList();
@@ -180,9 +182,14 @@ public sealed class AttemptService(AppDbContext db, MarkdownRenderer markdownRen
             var stepLevelIds = attempt.Steps.Where(item => item.LevelVersionId is not null)
                 .Select(item => item.LevelVersionId!.Value).Distinct().ToArray();
             var stepVersions = await db.LevelVersions.Where(item => stepLevelIds.Contains(item.Id)).ToDictionaryAsync(item => item.Id, cancellationToken);
+            var stepFactoryIds = attempt.Steps.Where(item => item.FactoryLevelVersionId is not null)
+                .Select(item => item.FactoryLevelVersionId!.Value).Distinct().ToArray();
+            var stepFactoryVersions = await db.FactoryLevelVersions.Where(item => stepFactoryIds.Contains(item.Id))
+                .ToDictionaryAsync(item => item.Id, cancellationToken);
             foreach (var step in attempt.Steps.OrderBy(item => item.Order))
             {
                 LevelDefinition? definition = null;
+                FactoryLevelDefinition? factoryDefinition = null;
                 string? html = null;
                 if (step.Kind == CaseContentItem.LevelKind && step.LevelVersionId is { } levelVersionId && stepVersions.TryGetValue(levelVersionId, out var stepVersion))
                 {
@@ -195,8 +202,15 @@ public sealed class AttemptService(AppDbContext db, MarkdownRenderer markdownRen
                     html = markdownRenderer.Render(step.Markdown, assetId =>
                         $"/api/student/cases/{shareToken}/attempts/{attempt.Id}/assets/{assetId:D}/content");
                 }
+                else if (step.Kind == CaseContentItem.FactoryKind && step.FactoryLevelVersionId is { } factoryVersionId
+                    && stepFactoryVersions.TryGetValue(factoryVersionId, out var factoryVersion))
+                {
+                    factoryDefinition = JsonSerializer.Deserialize<FactoryLevelDefinition>(factoryVersion.DefinitionJson, JsonOptions)
+                        ?? throw new InvalidOperationException("Factory level definition snapshot is invalid.");
+                }
                 steps.Add(new StudentCaseStepDto(step.Id, step.Kind, step.Order, step.SectionOrder,
-                    step.SectionTitle, step.Title, step.LevelVersionId, definition, html, step.Completed));
+                    step.SectionTitle, step.Title, step.LevelVersionId, definition, html, step.Completed,
+                    step.FactoryLevelVersionId, factoryDefinition));
             }
         }
         else

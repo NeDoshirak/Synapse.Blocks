@@ -369,6 +369,12 @@
     color: #e8b685;
 }
 
+.case-level-picker__badge.is-factory {
+    border-color: #456b5c;
+    background: #18372c;
+    color: #8bd1ad;
+}
+
 @keyframes case-menu-fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -423,80 +429,84 @@
     }
 }
 
-/* Light palette overrides are for the public student app; /sandbox keeps its original picker. */
-html:not(.sandbox-route) .case-level-picker__trigger {
+@media (max-width: 760px) {
+    .case-level-picker__option { min-height: 48px; }
+}
+
+@media (prefers-color-scheme: light) {
+/* The level picker follows the same system palette as the student app. */
+html .case-level-picker__trigger {
     border-color: var(--line-strong);
     background: var(--panel);
     color: var(--text);
 }
 
-html:not(.sandbox-route) .case-level-picker__trigger:hover,
-html:not(.sandbox-route) .case-level-picker__trigger[aria-expanded="true"] {
+html .case-level-picker__trigger:hover,
+html .case-level-picker__trigger[aria-expanded="true"] {
     border-color: color-mix(in srgb, var(--brand), var(--line-strong) 60%);
     background: var(--panel-2);
 }
 
-html:not(.sandbox-route) .case-level-picker__trigger-icon,
-html:not(.sandbox-route) .case-level-picker__menu-mark {
+html .case-level-picker__trigger-icon,
+html .case-level-picker__menu-mark {
     border-color: color-mix(in srgb, var(--brand), transparent 70%);
     background: color-mix(in srgb, var(--brand) 10%, var(--panel));
     color: var(--brand);
 }
 
-html:not(.sandbox-route) .case-level-picker__trigger-caption,
-html:not(.sandbox-route) .case-level-picker__menu-progress > div,
-html:not(.sandbox-route) .case-level-picker__menu-progress small,
-html:not(.sandbox-route) .case-level-picker__group-title,
-html:not(.sandbox-route) .case-level-picker__option-number,
-html:not(.sandbox-route) .case-level-picker__badge,
-html:not(.sandbox-route) .case-level-picker__status {
+html .case-level-picker__trigger-caption,
+html .case-level-picker__menu-progress > div,
+html .case-level-picker__menu-progress small,
+html .case-level-picker__group-title,
+html .case-level-picker__option-number,
+html .case-level-picker__badge,
+html .case-level-picker__status {
     color: var(--muted);
 }
 
-html:not(.sandbox-route) .case-level-picker__current,
-html:not(.sandbox-route) .case-level-picker__menu-heading > strong,
-html:not(.sandbox-route) .case-level-picker__menu-progress b {
+html .case-level-picker__current,
+html .case-level-picker__menu-heading > strong,
+html .case-level-picker__menu-progress b {
     color: var(--text);
 }
 
-html:not(.sandbox-route) .case-level-picker__trigger-action,
-html:not(.sandbox-route) .case-level-picker__close,
-html:not(.sandbox-route) .case-level-picker__option.is-active {
+html .case-level-picker__trigger-action,
+html .case-level-picker__close,
+html .case-level-picker__option.is-active {
     border-color: var(--line);
     background: var(--panel-2);
     color: var(--muted);
 }
 
-html:not(.sandbox-route) .case-level-picker__trigger-action svg { color: var(--brand); }
+html .case-level-picker__trigger-action svg { color: var(--brand); }
 
-html:not(.sandbox-route) .case-level-picker__menu {
+html .case-level-picker__menu {
     border-color: var(--line-strong);
     background: var(--panel);
     box-shadow: 0 18px 48px rgb(31 41 55 / 22%);
 }
 
-html:not(.sandbox-route) .case-level-picker__menu-header,
-html:not(.sandbox-route) .case-level-picker__menu-progress,
-html:not(.sandbox-route) .case-level-picker__group + .case-level-picker__group {
+html .case-level-picker__menu-header,
+html .case-level-picker__menu-progress,
+html .case-level-picker__group + .case-level-picker__group {
     border-color: var(--line);
 }
 
-html:not(.sandbox-route) .case-level-picker__menu-mark { background: var(--panel-2); }
-html:not(.sandbox-route) .case-level-picker__close:hover { border-color: var(--line-strong); background: var(--panel-3); color: var(--text); }
-html:not(.sandbox-route) .case-level-picker__progress-track { background: var(--panel-3); }
-html:not(.sandbox-route) .case-level-picker__list { scrollbar-color: #aeb6c0 var(--panel); }
+html .case-level-picker__menu-mark { background: var(--panel-2); }
+html .case-level-picker__close:hover { border-color: var(--line-strong); background: var(--panel-3); color: var(--text); }
+html .case-level-picker__progress-track { background: var(--panel-3); }
+html .case-level-picker__list { scrollbar-color: #aeb6c0 var(--panel); }
 
-html:not(.sandbox-route) .case-level-picker__option { color: var(--text); }
-html:not(.sandbox-route) .case-level-picker__option:hover,
-html:not(.sandbox-route) .case-level-picker__option.is-active { background: var(--panel-2); color: var(--text); }
-html:not(.sandbox-route) .case-level-picker__option.is-selected { background: color-mix(in srgb, var(--brand) 12%, var(--panel)); color: #bd4e16; }
-html:not(.sandbox-route) .case-level-picker__option.is-disabled { color: var(--dim); }
-html:not(.sandbox-route) .case-level-picker__option.is-disabled .case-level-picker__status { border-color: var(--line-strong); color: var(--dim); }
-html:not(.sandbox-route) .case-level-picker__badge { border-color: var(--line); }
-html:not(.sandbox-route) .case-level-picker__badge.is-current { border-color: color-mix(in srgb, var(--brand), transparent 70%); background: color-mix(in srgb, var(--brand) 9%, var(--panel)); color: #bd4e16; }
-html:not(.sandbox-route) .case-level-picker__badge.is-locked { color: var(--dim); }
-html:not(.sandbox-route) .case-level-picker__badge.is-reading { border-color: #dfc6a9; background: #fff7ed; color: #8b541e; }
+html .case-level-picker__option { color: var(--text); }
+html .case-level-picker__option:hover,
+html .case-level-picker__option.is-active { background: var(--panel-2); color: var(--text); }
+html .case-level-picker__option.is-selected { background: color-mix(in srgb, var(--brand) 12%, var(--panel)); color: #bd4e16; }
+html .case-level-picker__option.is-disabled { color: var(--dim); }
+html .case-level-picker__option.is-disabled .case-level-picker__status { border-color: var(--line-strong); color: var(--dim); }
+html .case-level-picker__badge { border-color: var(--line); }
+html .case-level-picker__badge.is-current { border-color: color-mix(in srgb, var(--brand), transparent 70%); background: color-mix(in srgb, var(--brand) 9%, var(--panel)); color: #bd4e16; }
+html .case-level-picker__badge.is-locked { color: var(--dim); }
+html .case-level-picker__badge.is-reading { border-color: #dfc6a9; background: #fff7ed; color: #8b541e; }
+html .case-level-picker__badge.is-factory { border-color: #c0d9c9; background: #edf8f0; color: #2a7652; }
 
-@media (max-width: 760px) {
-    html:not(.sandbox-route) .case-level-picker__option { min-height: 48px; }
 }

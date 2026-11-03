@@ -1,11 +1,11 @@
 import { ArrowLeftOutlined, CopyOutlined, QrcodeOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Input, QRCode, Select, Space, Spin, Typography, message } from "antd";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { CaseSectionsEditor } from "../../../components/cases/CaseSectionsEditor";
 import { canPublishCase, createCaseSection } from "../../../resources/caseOrder";
 import { apiClient } from "../../../providers/apiClient";
-import type { CaseProgressionMode, CaseSectionDraft, MarkdownPage, PlatformCase, TeacherAccount, TeacherLevel } from "../../../types/api";
+import type { CaseProgressionMode, CaseSectionDraft, FactoryTeacherLevel, MarkdownPage, PlatformCase, TeacherAccount, TeacherLevel } from "../../../types/api";
 
 function toDrafts(item: PlatformCase): CaseSectionDraft[] {
   return item.sections.slice().sort((a, b) => a.order - b.order).map(section => ({
@@ -15,6 +15,7 @@ function toDrafts(item: PlatformCase): CaseSectionDraft[] {
       clientId: content.id,
       kind: content.kind,
       ...(content.levelVersionId ? { levelVersionId: content.levelVersionId } : {}),
+      ...(content.factoryLevelVersionId ? { factoryLevelVersionId: content.factoryLevelVersionId } : {}),
       ...(content.markdownPageVersionId ? { markdownPageVersionId: content.markdownPageVersionId } : {}),
       displayTitle: content.displayTitle ?? "",
       canonicalTitle: content.title,
@@ -29,6 +30,7 @@ export default function PlatformCaseEdit({ create = false }: { create?: boolean 
   const [teachers, setTeachers] = useState<TeacherAccount[]>([]);
   const [ownerId, setOwnerId] = useState<string>();
   const [levels, setLevels] = useState<TeacherLevel[]>([]);
+  const [factoryLevels, setFactoryLevels] = useState<FactoryTeacherLevel[]>([]);
   const [markdownPages, setMarkdownPages] = useState<MarkdownPage[]>([]);
   const [item, setItem] = useState<PlatformCase>();
   const [title, setTitle] = useState("");
@@ -55,13 +57,16 @@ export default function PlatformCaseEdit({ create = false }: { create?: boolean 
     }
   }, [create, id]);
   useEffect(() => {
-    if (!ownerId) { setLevels([]); setMarkdownPages([]); return; }
+    if (!ownerId) { setLevels([]); setFactoryLevels([]); setMarkdownPages([]); return; }
     let active = true;
     setLevelsLoading(true);
     void apiClient.request(`/api/platform/teachers/${encodeURIComponent(ownerId)}/levels`)
       .then(value => { if (active) setLevels(value as TeacherLevel[]); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Не удалось загрузить уровни этого преподавателя."); })
       .finally(() => { if (active) setLevelsLoading(false); });
+    void apiClient.request(`/api/platform/teachers/${encodeURIComponent(ownerId)}/factory-levels`)
+      .then(value => { if (active) setFactoryLevels(value as FactoryTeacherLevel[]); })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Не удалось загрузить производственные уровни этого преподавателя."); });
     void apiClient.request(`/api/platform/teachers/${encodeURIComponent(ownerId)}/markdown-pages`)
       .then(value => { if (active) setMarkdownPages(value as MarkdownPage[]); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Не удалось загрузить Markdown-страницы этого преподавателя."); });
@@ -70,7 +75,7 @@ export default function PlatformCaseEdit({ create = false }: { create?: boolean 
 
   const canSave = useMemo(() => canPublishCase(title, sections), [title, sections]);
   const owner = teachers.find(teacher => teacher.id === ownerId);
-  const body = () => ({ caseType: "orderedLevels", title, description, progressionMode, sections: sections.map(section => ({ title: section.title.trim() || null, items: section.items.map(content => ({ kind: content.kind, levelVersionId: content.levelVersionId ?? null, markdownPageVersionId: content.markdownPageVersionId ?? null, displayTitle: content.displayTitle.trim() || null })) })) });
+  const body = () => ({ caseType: "orderedLevels", title, description, progressionMode, sections: sections.map(section => ({ title: section.title.trim() || null, items: section.items.map(content => ({ kind: content.kind, levelVersionId: content.levelVersionId ?? null, factoryLevelVersionId: content.factoryLevelVersionId ?? null, markdownPageVersionId: content.markdownPageVersionId ?? null, displayTitle: content.displayTitle.trim() || null })) })) });
 
   const persist = async () => {
     if (!ownerId) throw new Error("Выберите преподавателя-владельца набора.");
@@ -150,7 +155,7 @@ export default function PlatformCaseEdit({ create = false }: { create?: boolean 
         {create && <div><Typography.Text strong>Преподаватель-владелец</Typography.Text><Select showSearch optionFilterProp="label" value={ownerId} onChange={value => { setOwnerId(value); setSections([createCaseSection()]); setProgressionMode("Sequential"); }} placeholder="Выберите преподавателя" style={{ width: "100%", marginTop: 8 }} size="large" options={teachers.map(teacher => ({ value: teacher.id, label: `${teacher.displayName} · ${teacher.email}${teacher.isActive ? "" : " (заблокирован)"}` }))} /></div>}
         <Input size="large" placeholder="Название набора" value={title} disabled={item?.archived} onChange={event => setTitle(event.target.value)} maxLength={200} />
         <Input.TextArea rows={2} placeholder="Описание для учеников" value={description} disabled={item?.archived} onChange={event => setDescription(event.target.value)} maxLength={2000} />
-        {levelsLoading ? <Spin /> : ownerId ? <CaseSectionsEditor levels={levels} markdownPages={markdownPages} sections={sections} progressionMode={progressionMode} onProgressionModeChange={setProgressionMode} disabled={item?.archived} onChange={setSections} /> : <Alert type="info" message="Сначала выберите преподавателя, чтобы загрузить его материалы." />}
+        {levelsLoading ? <Spin /> : ownerId ? <CaseSectionsEditor levels={levels} factoryLevels={factoryLevels} markdownPages={markdownPages} sections={sections} progressionMode={progressionMode} onProgressionModeChange={setProgressionMode} disabled={item?.archived} onChange={setSections} /> : <Alert type="info" message="Сначала выберите преподавателя, чтобы загрузить его материалы." />}
         <Space wrap>
           {item?.archived
             ? <Button type="primary" onClick={restore} loading={busy}>Восстановить набор</Button>

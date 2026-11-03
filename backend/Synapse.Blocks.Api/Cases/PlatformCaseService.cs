@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Synapse.Blocks.Api.Auth;
 using Synapse.Blocks.Api.Contracts.Cases;
 using Synapse.Blocks.Api.Contracts.Levels;
+using Synapse.Blocks.Api.Contracts.FactoryLevels;
 using Synapse.Blocks.Api.Data;
 using Synapse.Blocks.Api.Data.Entities;
 using Synapse.Blocks.Api.Levels;
+using Synapse.Blocks.Api.FactoryLevels;
 
 namespace Synapse.Blocks.Api.Cases;
 
@@ -15,6 +17,7 @@ public sealed class PlatformCaseService(
     CaseService cases,
     ShareLinkService shareLinks,
     LevelService levels,
+    FactoryLevelService factoryLevels,
     PlatformAuditEventService audit)
 {
     public async Task<IReadOnlyList<PlatformCaseDto>> ListAsync(
@@ -63,6 +66,14 @@ public sealed class PlatformCaseService(
         var teacher = await users.FindByIdAsync(teacherId);
         if (teacher is null || !await users.IsInRoleAsync(teacher, BootstrapPlatformAdmin.TeacherRole)) return null;
         return await levels.ListAsync(teacherId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<FactoryTeacherLevelDto>?> ListOwnerFactoryLevelsAsync(string teacherId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(teacherId)) return null;
+        var teacher = await users.FindByIdAsync(teacherId);
+        if (teacher is null || !await users.IsInRoleAsync(teacher, BootstrapPlatformAdmin.TeacherRole)) return null;
+        return await factoryLevels.ListAsync(teacherId, cancellationToken);
     }
 
     public async Task<PlatformCaseDto?> CreateAsync(
@@ -150,6 +161,7 @@ public sealed class PlatformCaseService(
     private IQueryable<TeacherCase> CaseQuery() => db.TeacherCases.AsNoTracking()
         .Include(item => item.Owner)
         .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.LevelVersion)
+        .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.FactoryLevelVersion)
         .Include(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.MarkdownPageVersion).ThenInclude(version => version!.Page)
         .Include(item => item.ShareLinks);
 
@@ -171,9 +183,10 @@ public sealed class PlatformCaseService(
                 content.LevelVersionId,
                 content.MarkdownPageVersionId,
                 content.Order,
-                content.LevelVersion?.Title ?? content.MarkdownPageVersion?.Title ?? "",
+                content.LevelVersion?.Title ?? content.FactoryLevelVersion?.Title ?? content.MarkdownPageVersion?.Title ?? "",
                 content.DisplayTitle,
-                content.MarkdownPageVersion?.Page.IsBuiltIn ?? false)).ToArray())).ToArray();
+                content.MarkdownPageVersion?.Page.IsBuiltIn ?? false,
+                content.FactoryLevelVersionId)).ToArray())).ToArray();
         var ownerName = $"{item.Owner.FirstName} {item.Owner.LastName}".Trim();
         if (string.IsNullOrWhiteSpace(ownerName)) ownerName = string.IsNullOrWhiteSpace(item.Owner.DisplayName) ? item.Owner.Email ?? "Преподаватель" : item.Owner.DisplayName;
         return new PlatformCaseDto(

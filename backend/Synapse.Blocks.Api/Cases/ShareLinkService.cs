@@ -96,6 +96,7 @@ public sealed class ShareLinkService(AppDbContext db, IConfiguration configurati
         var hash = Hash(token);
         var link = await db.ShareLinks.AsNoTracking()
             .Include(item => item.Case).ThenInclude(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.LevelVersion)
+            .Include(item => item.Case).ThenInclude(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.FactoryLevelVersion)
             .Include(item => item.Case).ThenInclude(item => item.Sections).ThenInclude(section => section.Items).ThenInclude(content => content.MarkdownPageVersion)
             .FirstOrDefaultAsync(item => item.TokenHash == hash && item.RevokedAt == null, cancellationToken);
         if (link is null || !CryptographicOperations.FixedTimeEquals(Convert.FromHexString(link.TokenHash), Convert.FromHexString(hash))

@@ -5,7 +5,7 @@ using Synapse.Blocks.Models;
 
 public sealed record CreateParticipantRequest(string DisplayName);
 public sealed record ParticipantDto(Guid ParticipantId, string DisplayName);
-public sealed record StudentCaseStepDto(Guid StepId, string Kind, int Order, int? SectionOrder, string? SectionTitle, string Title, Guid? LevelVersionId, LevelDefinition? Definition, string? MarkdownHtml, bool IsCompleted);
+public sealed record StudentCaseStepDto(Guid StepId, string Kind, int Order, int? SectionOrder, string? SectionTitle, string Title, Guid? LevelVersionId, LevelDefinition? Definition, string? MarkdownHtml, bool IsCompleted, Guid? FactoryLevelVersionId = null, FactoryLevelDefinition? FactoryDefinition = null);
 public sealed record AttemptDto(
     Guid AttemptId,
     string Status,
@@ -20,3 +20,4 @@ public sealed record AttemptDto(
     IReadOnlyList<StudentCaseStepDto> Steps);
 public sealed record PublicTestResultDto(Guid TestId, string Name, bool Passed, string Input, string Expected, string Actual, string Error);
 public sealed record LevelEvaluationDto(bool Passed, IReadOnlyList<PublicTestResultDto> PublicTestResults, IReadOnlyList<Guid> CompletedLevelVersionIds, bool AttemptCompleted);
+public sealed record FactoryEvaluationDto(bool Passed, string Status, int DeliveredCount, int TargetCount, int TicksRun, bool AttemptCompleted);

@@ -8,9 +8,11 @@ namespace Synapse.Blocks.Api.Data;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<ApplicationUser>(options)
 {
     public DbSet<LevelVersionEntity> LevelVersions => Set<LevelVersionEntity>();
+    public DbSet<FactoryLevelVersionEntity> FactoryLevelVersions => Set<FactoryLevelVersionEntity>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<PlatformAuditEvent> PlatformAuditEvents => Set<PlatformAuditEvent>();
     public DbSet<TeacherLevel> TeacherLevels => Set<TeacherLevel>();
+    public DbSet<FactoryTeacherLevel> FactoryTeacherLevels => Set<FactoryTeacherLevel>();
     public DbSet<TeacherCase> TeacherCases => Set<TeacherCase>();
     public DbSet<CaseSection> CaseSections => Set<CaseSection>();
     public DbSet<CaseContentItem> CaseContentItems => Set<CaseContentItem>();
@@ -40,6 +42,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         teacherLevel.HasMany(level => level.Versions).WithOne(version => version.Level).HasForeignKey(version => version.LevelId).OnDelete(DeleteBehavior.Restrict);
         teacherLevel.HasOne(level => level.CurrentVersion).WithMany().HasForeignKey(level => level.CurrentVersionId).OnDelete(DeleteBehavior.Restrict);
         teacherLevel.Property(level => level.CurrentVersionId).IsConcurrencyToken();
+
+        var factoryLevelVersion = modelBuilder.Entity<FactoryLevelVersionEntity>();
+        factoryLevelVersion.ToTable("factory_level_versions");
+        factoryLevelVersion.HasKey(version => version.Id);
+        factoryLevelVersion.HasIndex(version => new { version.FactoryLevelId, version.Version }).IsUnique();
+        factoryLevelVersion.Property(version => version.Title).HasMaxLength(200).IsRequired();
+        factoryLevelVersion.Property(version => version.DefinitionJson).HasColumnType("jsonb").IsRequired();
+
+        var factoryTeacherLevel = modelBuilder.Entity<FactoryTeacherLevel>();
+        factoryTeacherLevel.ToTable("factory_teacher_levels");
+        factoryTeacherLevel.HasKey(level => level.Id);
+        factoryTeacherLevel.HasIndex(level => level.OwnerId);
+        factoryTeacherLevel.HasIndex(level => new { level.OwnerId, level.SeedKey }).IsUnique().HasFilter("\"SeedKey\" IS NOT NULL");
+        factoryTeacherLevel.Property(level => level.SeedKey).HasMaxLength(100);
+        factoryTeacherLevel.Property(level => level.Title).HasMaxLength(200).IsRequired();
+        factoryTeacherLevel.HasOne(level => level.Owner).WithMany().HasForeignKey(level => level.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        factoryTeacherLevel.HasMany(level => level.Versions).WithOne(version => version.FactoryLevel).HasForeignKey(version => version.FactoryLevelId).OnDelete(DeleteBehavior.Restrict);
+        factoryTeacherLevel.HasOne(level => level.CurrentVersion).WithMany().HasForeignKey(level => level.CurrentVersionId).OnDelete(DeleteBehavior.Restrict);
+        factoryTeacherLevel.Property(level => level.CurrentVersionId).IsConcurrencyToken();
 
         var invitation = modelBuilder.Entity<Invitation>();
         invitation.ToTable("invitations");
@@ -71,6 +92,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         teacherCase.ToTable("teacher_cases");
         teacherCase.HasKey(item => item.Id);
         teacherCase.HasIndex(item => item.OwnerId);
+        teacherCase.HasIndex(item => new { item.OwnerId, item.SeedKey }).IsUnique().HasFilter("\"SeedKey\" IS NOT NULL");
+        teacherCase.Property(item => item.SeedKey).HasMaxLength(100);
         teacherCase.Property(item => item.CaseType).HasMaxLength(40).IsRequired();
         teacherCase.Property(item => item.Title).HasMaxLength(200).IsRequired();
         teacherCase.Property(item => item.Description).HasMaxLength(2000).IsRequired();
@@ -92,15 +115,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         var caseContentItem = modelBuilder.Entity<CaseContentItem>();
         caseContentItem.ToTable("case_content_items", table => table.HasCheckConstraint(
             "CK_case_content_items_kind_reference",
-            "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL)"));
+            "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NULL) OR (\"Kind\" = 'factory' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL)"));
         caseContentItem.HasKey(item => item.Id);
         caseContentItem.HasIndex(item => item.CaseId);
         caseContentItem.HasIndex(item => new { item.SectionId, item.Order }).IsUnique();
         caseContentItem.HasIndex(item => new { item.CaseId, item.LevelVersionId }).IsUnique().HasFilter("\"Kind\" = 'level'");
+        caseContentItem.HasIndex(item => new { item.CaseId, item.FactoryLevelVersionId }).IsUnique().HasFilter("\"Kind\" = 'factory'");
         caseContentItem.Property(item => item.Kind).HasMaxLength(20).IsRequired();
         caseContentItem.Property(item => item.DisplayTitle).HasMaxLength(200);
         caseContentItem.HasOne(item => item.Case).WithMany().HasForeignKey(item => item.CaseId).OnDelete(DeleteBehavior.Restrict);
         caseContentItem.HasOne(item => item.LevelVersion).WithMany().HasForeignKey(item => item.LevelVersionId).OnDelete(DeleteBehavior.Restrict);
+        caseContentItem.HasOne(item => item.FactoryLevelVersion).WithMany().HasForeignKey(item => item.FactoryLevelVersionId).OnDelete(DeleteBehavior.Restrict);
         caseContentItem.HasOne(item => item.MarkdownPageVersion).WithMany().HasForeignKey(item => item.MarkdownPageVersionId).OnDelete(DeleteBehavior.Restrict);
 
         var shareLink = modelBuilder.Entity<ShareLink>();
@@ -142,7 +167,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         var attemptStep = modelBuilder.Entity<AttemptStep>();
         attemptStep.ToTable("attempt_steps", table => table.HasCheckConstraint(
             "CK_attempt_steps_kind_reference",
-            "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL AND \"Markdown\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL AND \"Markdown\" IS NOT NULL)"));
+            "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NULL AND \"Markdown\" IS NULL) OR (\"Kind\" = 'factory' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL AND \"Markdown\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL AND \"Markdown\" IS NOT NULL)"));
         attemptStep.HasKey(item => item.Id);
         attemptStep.HasIndex(item => new { item.AttemptId, item.Order }).IsUnique();
         attemptStep.HasIndex(item => new { item.AttemptId, item.SourceItemId }).IsUnique();
@@ -151,6 +176,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         attemptStep.Property(item => item.Title).HasMaxLength(200).IsRequired();
         attemptStep.Property(item => item.Markdown).HasMaxLength(102400);
         attemptStep.HasOne(item => item.LevelVersion).WithMany().HasForeignKey(item => item.LevelVersionId).OnDelete(DeleteBehavior.Restrict);
+        attemptStep.HasOne(item => item.FactoryLevelVersion).WithMany().HasForeignKey(item => item.FactoryLevelVersionId).OnDelete(DeleteBehavior.Restrict);
         attemptStep.HasOne(item => item.MarkdownPageVersion).WithMany().HasForeignKey(item => item.MarkdownPageVersionId).OnDelete(DeleteBehavior.Restrict);
 
         var markdownPage = modelBuilder.Entity<MarkdownPage>();

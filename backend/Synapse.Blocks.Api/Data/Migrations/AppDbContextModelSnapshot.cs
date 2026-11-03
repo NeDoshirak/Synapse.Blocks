@@ -413,6 +413,9 @@ namespace Synapse.Blocks.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("FactoryLevelVersionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -448,6 +451,8 @@ namespace Synapse.Blocks.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FactoryLevelVersionId");
+
                     b.HasIndex("LevelVersionId");
 
                     b.HasIndex("MarkdownPageVersionId");
@@ -460,7 +465,7 @@ namespace Synapse.Blocks.Api.Data.Migrations
 
                     b.ToTable("attempt_steps", null, t =>
                         {
-                            t.HasCheckConstraint("CK_attempt_steps_kind_reference", "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL AND \"Markdown\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL AND \"Markdown\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_attempt_steps_kind_reference", "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NULL AND \"Markdown\" IS NULL) OR (\"Kind\" = 'factory' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL AND \"Markdown\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL AND \"Markdown\" IS NOT NULL)");
                         });
                 });
 
@@ -476,6 +481,9 @@ namespace Synapse.Blocks.Api.Data.Migrations
                     b.Property<string>("DisplayTitle")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("FactoryLevelVersionId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Kind")
                         .IsRequired()
@@ -498,9 +506,15 @@ namespace Synapse.Blocks.Api.Data.Migrations
 
                     b.HasIndex("CaseId");
 
+                    b.HasIndex("FactoryLevelVersionId");
+
                     b.HasIndex("LevelVersionId");
 
                     b.HasIndex("MarkdownPageVersionId");
+
+                    b.HasIndex("CaseId", "FactoryLevelVersionId")
+                        .IsUnique()
+                        .HasFilter("\"Kind\" = 'factory'");
 
                     b.HasIndex("CaseId", "LevelVersionId")
                         .IsUnique()
@@ -511,7 +525,7 @@ namespace Synapse.Blocks.Api.Data.Migrations
 
                     b.ToTable("case_content_items", null, t =>
                         {
-                            t.HasCheckConstraint("CK_case_content_items_kind_reference", "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_case_content_items_kind_reference", "(\"Kind\" = 'level' AND \"LevelVersionId\" IS NOT NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NULL) OR (\"Kind\" = 'factory' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NOT NULL AND \"MarkdownPageVersionId\" IS NULL) OR (\"Kind\" = 'markdown' AND \"LevelVersionId\" IS NULL AND \"FactoryLevelVersionId\" IS NULL AND \"MarkdownPageVersionId\" IS NOT NULL)");
                         });
                 });
 
@@ -536,6 +550,80 @@ namespace Synapse.Blocks.Api.Data.Migrations
                     b.HasIndex("CaseId");
 
                     b.ToTable("case_sections", (string)null);
+                });
+
+            modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.FactoryLevelVersionEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DefinitionJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("FactoryLevelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FactoryLevelId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("factory_level_versions", (string)null);
+                });
+
+            modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.FactoryTeacherLevel", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CurrentVersionId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SeedKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentVersionId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("OwnerId", "SeedKey")
+                        .IsUnique()
+                        .HasFilter("\"SeedKey\" IS NOT NULL");
+
+                    b.ToTable("factory_teacher_levels", (string)null);
                 });
 
             modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.LevelVersionEntity", b =>
@@ -789,6 +877,10 @@ namespace Synapse.Blocks.Api.Data.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Sequential");
 
+                    b.Property<string>("SeedKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -800,6 +892,10 @@ namespace Synapse.Blocks.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
+
+                    b.HasIndex("OwnerId", "SeedKey")
+                        .IsUnique()
+                        .HasFilter("\"SeedKey\" IS NOT NULL");
 
                     b.ToTable("teacher_cases", (string)null);
                 });
@@ -946,6 +1042,11 @@ namespace Synapse.Blocks.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Synapse.Blocks.Api.Data.Entities.FactoryLevelVersionEntity", "FactoryLevelVersion")
+                        .WithMany()
+                        .HasForeignKey("FactoryLevelVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Synapse.Blocks.Api.Data.Entities.LevelVersionEntity", "LevelVersion")
                         .WithMany()
                         .HasForeignKey("LevelVersionId")
@@ -957,6 +1058,8 @@ namespace Synapse.Blocks.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Attempt");
+
+                    b.Navigation("FactoryLevelVersion");
 
                     b.Navigation("LevelVersion");
 
@@ -970,6 +1073,11 @@ namespace Synapse.Blocks.Api.Data.Migrations
                         .HasForeignKey("CaseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Synapse.Blocks.Api.Data.Entities.FactoryLevelVersionEntity", "FactoryLevelVersion")
+                        .WithMany()
+                        .HasForeignKey("FactoryLevelVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Synapse.Blocks.Api.Data.Entities.LevelVersionEntity", "LevelVersion")
                         .WithMany()
@@ -989,6 +1097,8 @@ namespace Synapse.Blocks.Api.Data.Migrations
 
                     b.Navigation("Case");
 
+                    b.Navigation("FactoryLevelVersion");
+
                     b.Navigation("LevelVersion");
 
                     b.Navigation("MarkdownPageVersion");
@@ -1005,6 +1115,35 @@ namespace Synapse.Blocks.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Case");
+                });
+
+            modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.FactoryLevelVersionEntity", b =>
+                {
+                    b.HasOne("Synapse.Blocks.Api.Data.Entities.FactoryTeacherLevel", "FactoryLevel")
+                        .WithMany("Versions")
+                        .HasForeignKey("FactoryLevelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FactoryLevel");
+                });
+
+            modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.FactoryTeacherLevel", b =>
+                {
+                    b.HasOne("Synapse.Blocks.Api.Data.Entities.FactoryLevelVersionEntity", "CurrentVersion")
+                        .WithMany()
+                        .HasForeignKey("CurrentVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Synapse.Blocks.Api.Auth.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CurrentVersion");
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.LevelVersionEntity", b =>
@@ -1119,6 +1258,11 @@ namespace Synapse.Blocks.Api.Data.Migrations
             modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.CaseSection", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.FactoryTeacherLevel", b =>
+                {
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("Synapse.Blocks.Api.Data.Entities.MarkdownPage", b =>

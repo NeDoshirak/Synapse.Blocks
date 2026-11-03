@@ -1,0 +1,9 @@
+[Unit]
+Description=Pull and deploy current Synapse.Blocks release images
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/synapse-blocks/update-release.sh

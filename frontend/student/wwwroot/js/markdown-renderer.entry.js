@@ -3,7 +3,53 @@ import "katex/dist/katex.min.css";
 
 let mermaidInstance;
 let mermaidInitialized = false;
+let mermaidThemeListenerInstalled = false;
 let stylesheetLoaded = false;
+
+function initializeMermaidTheme() {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    mermaidInstance.initialize({
+        startOnLoad: false,
+        securityLevel: "strict",
+        suppressErrorRendering: true,
+        theme: dark ? "dark" : "default",
+        themeVariables: {
+            primaryColor: "#f36f29",
+            lineColor: dark ? "#c3b9ae" : "#59636e",
+            textColor: dark ? "#efede8" : "#242321",
+            mainBkg: dark ? "#201f1c" : "#ffffff"
+        }
+    });
+    mermaidInitialized = true;
+}
+
+async function rerenderMermaidForSystemTheme() {
+    if (!mermaidInstance) return;
+    initializeMermaidTheme();
+    const diagrams = [...document.querySelectorAll(".mermaid[data-enhanced='true']")];
+    if (!diagrams.length) return;
+
+    diagrams.forEach(diagram => {
+        diagram.removeAttribute("data-processed");
+        diagram.replaceChildren(document.createTextNode(diagram.dataset.synapseSource ?? ""));
+    });
+    try {
+        await mermaidInstance.run({ nodes: diagrams });
+    } catch {
+        diagrams.forEach(diagram => { delete diagram.dataset.enhanced; });
+    }
+}
+
+function watchSystemTheme() {
+    if (mermaidThemeListenerInstalled) return;
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const rerender = () => {
+        void rerenderMermaidForSystemTheme();
+    };
+    if (systemTheme.addEventListener) systemTheme.addEventListener("change", rerender);
+    else systemTheme.addListener(rerender);
+    mermaidThemeListenerInstalled = true;
+}
 
 function ensureStylesheet() {
     if (stylesheetLoaded || document.querySelector("link[data-synapse-markdown-style]")) return;
@@ -93,16 +139,13 @@ export async function enhanceMarkdown(root) {
     if (!diagrams.length) return;
     mermaidInstance ??= (await import("mermaid")).default;
     if (!mermaidInitialized) {
-        mermaidInstance.initialize({
-            startOnLoad: false,
-            securityLevel: "strict",
-            suppressErrorRendering: true,
-            theme: "dark",
-            themeVariables: { primaryColor: "#f36f29", lineColor: "#c3b9ae", textColor: "#efede8", mainBkg: "#201f1c" }
-        });
-        mermaidInitialized = true;
+        initializeMermaidTheme();
+        watchSystemTheme();
     }
-    diagrams.forEach(diagram => { diagram.dataset.enhanced = "true"; });
+    diagrams.forEach(diagram => {
+        diagram.dataset.synapseSource ??= diagram.textContent ?? "";
+        diagram.dataset.enhanced = "true";
+    });
     try {
         await mermaidInstance.run({ nodes: diagrams });
     } catch {

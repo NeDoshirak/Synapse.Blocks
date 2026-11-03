@@ -9,4 +9,5 @@ public sealed record CaseMenuItem(
     string? SectionTitle,
     string DisplayTitle,
     bool IsCompleted,
-    bool IsDisabled);
+    bool IsDisabled,
+    Guid? FactoryLevelVersionId = null);

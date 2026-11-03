@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="../../frontend/student/wwwroot/levels.json" Link="levels.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="FactoryLevels/StarterFactoryLevels.json" Link="factory-levels.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="MarkdownPages/DemoAssets/*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

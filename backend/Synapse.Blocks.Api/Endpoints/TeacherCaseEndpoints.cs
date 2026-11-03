@@ -1,6 +1,7 @@
 using Synapse.Blocks.Api.Auth;
 using Synapse.Blocks.Api.Cases;
 using Synapse.Blocks.Api.Contracts.Cases;
+using Synapse.Blocks.Api.FactoryLevels;
 using Synapse.Blocks.Api.Operations;
 
 namespace Synapse.Blocks.Api.Endpoints;
@@ -10,7 +11,11 @@ public static class TeacherCaseEndpoints
     public static IEndpointRouteBuilder MapTeacherCaseEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/teacher/cases").RequireAuthorization("ActiveMfa").AddEndpointFilter<AntiforgeryEndpointFilter>();
-        group.MapGet("/", async (ICurrentUser current, CaseService cases, CancellationToken ct) => Results.Ok(await cases.ListAsync(current.UserId, ct)));
+        group.MapGet("/", async (ICurrentUser current, CaseService cases, FactoryDemoCaseSeeder factoryDemo, CancellationToken ct) =>
+        {
+            await factoryDemo.EnsureAsync(current.UserId, ct);
+            return Results.Ok(await cases.ListAsync(current.UserId, ct));
+        });
         group.MapPost("/", async (CreateCaseRequest request, ICurrentUser current, CaseService cases, CancellationToken ct) =>
         {
             try

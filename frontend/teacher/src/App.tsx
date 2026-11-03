@@ -2,7 +2,7 @@ import { Authenticated, Refine, useGetIdentity, useLogout } from "@refinedev/cor
 import { ErrorComponent, ThemedLayout } from "@refinedev/antd";
 import routerProvider from "@refinedev/react-router";
 import { ConfigProvider, Button, Card, Col, Layout, Menu, Row, Spin, Typography } from "antd";
-import { AppstoreOutlined, BookOutlined, QrcodeOutlined, ReadOutlined, SafetyCertificateOutlined, TeamOutlined, UserOutlined, LogoutOutlined } from "@ant-design/icons";
+import { AppstoreOutlined, BookOutlined, ExperimentOutlined, QrcodeOutlined, ReadOutlined, SafetyCertificateOutlined, TeamOutlined, UserOutlined, LogoutOutlined } from "@ant-design/icons";
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -18,6 +18,8 @@ import PasswordResetPage from "./pages/password-reset";
 import SecuritySettingsPage from "./pages/security";
 import LevelsList from "./pages/levels/list";
 import LevelEdit from "./pages/levels/edit";
+import FactoryLevelsList from "./pages/factory-levels/list";
+import FactoryLevelEdit from "./pages/factory-levels/edit";
 import CasesList from "./pages/cases/list";
 import CaseEdit from "./pages/cases/edit";
 import PlatformTeachersPage from "./pages/platform/teachers";
@@ -31,6 +33,7 @@ import type { CurrentUser } from "./types/api";
 function Dashboard() {
   return <><Typography.Text className="eyebrow">КАБИНЕТ ПРЕПОДАВАТЕЛЯ</Typography.Text><Typography.Title level={2}>Добро пожаловать</Typography.Title><Typography.Paragraph type="secondary">Подготовьте материалы для занятия и соберите их в набор для учеников.</Typography.Paragraph><Row gutter={[18, 18]}>{[
     { title: "Каталог уровней", text: "Настройте задачи и тесты для своих занятий", icon: <BookOutlined />, href: "/levels" },
+    { title: "Производственные уровни", text: "Соберите конвейеры и покажите детям работу цеха", icon: <ExperimentOutlined />, href: "/factory-levels" },
     { title: "Мои наборы", text: "Объедините задания и выдайте ссылку или QR-код классу", icon: <QrcodeOutlined />, href: "/cases" },
     { title: "Markdown-страницы", text: "Создайте объяснение с формулами, схемами и изображениями", icon: <ReadOutlined />, href: "/markdown-pages" },
   ].map(item => <Col xs={24} md={12} key={item.title}><Card className="dashboard-card"><div className="card-icon">{item.icon}</div><Typography.Title level={4}>{item.title}</Typography.Title><Typography.Paragraph type="secondary">{item.text}</Typography.Paragraph><Button type="link" href={`/admin${item.href}`}>Открыть →</Button></Card></Col>)}</Row></>;
@@ -49,6 +52,7 @@ function WorkspaceSidebar({ identity }: { identity: CurrentUser }) {
       children: [
         { key: "/teaching", icon: <AppstoreOutlined />, label: "Мой кабинет" },
         { key: "/levels", icon: <BookOutlined />, label: "Мои уровни" },
+        { key: "/factory-levels", icon: <ExperimentOutlined />, label: "Производство" },
         { key: "/cases", icon: <QrcodeOutlined />, label: "Мои наборы" },
         { key: "/markdown-pages", icon: <ReadOutlined />, label: "Мои Markdown-страницы" },
       ],
@@ -67,11 +71,12 @@ function WorkspaceSidebar({ identity }: { identity: CurrentUser }) {
   ] : [
     { key: "/", icon: <AppstoreOutlined />, label: "Обзор" },
     { key: "/levels", icon: <BookOutlined />, label: "Уровни" },
+    { key: "/factory-levels", icon: <ExperimentOutlined />, label: "Производство" },
     { key: "/cases", icon: <QrcodeOutlined />, label: "Мои наборы" },
     { key: "/markdown-pages", icon: <ReadOutlined />, label: "Markdown-страницы" },
     { key: "/security", icon: <SafetyCertificateOutlined />, label: "Безопасность" },
   ];
-  const selected = ["/teaching", "/levels", "/cases", "/markdown-pages", "/platform/teachers", "/platform/cases", "/platform/dashboard", "/security", "/"]
+  const selected = ["/teaching", "/levels", "/factory-levels", "/cases", "/markdown-pages", "/platform/teachers", "/platform/cases", "/platform/dashboard", "/security", "/"]
     .find(key => location.pathname === key || (key !== "/" && location.pathname.startsWith(`${key}/`)));
   const name = [identity.firstName, identity.lastName].filter(Boolean).join(" ") || identity.displayName || identity.email;
   return <Layout.Sider className="admin-sider" width={252} breakpoint="lg" collapsedWidth={0}>
@@ -119,6 +124,7 @@ export default function App() {
   return <ConfigProvider theme={{ token: { colorPrimary: "#F36F29", colorLink: "#B94B17", colorBgLayout: "#F7F5F1", colorText: "#262522", borderRadius: 10, fontFamily: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }, components: { Layout: { siderBg: "#242321", triggerBg: "#242321" }, Menu: { darkItemBg: "#242321", darkSubMenuItemBg: "#242321", darkItemSelectedBg: "#473328", darkItemSelectedColor: "#FF9A63" } } }}>
   <Refine authProvider={authProvider} dataProvider={dataProvider} routerProvider={routerProvider} resources={[
     { name: "levels", list: "/levels", meta: { label: "Уровни", icon: <BookOutlined /> } },
+    { name: "factory-levels", list: "/factory-levels", meta: { label: "Производство", icon: <ExperimentOutlined /> } },
     { name: "cases", list: "/cases", meta: { label: "Наборы и QR", icon: <QrcodeOutlined /> } },
     { name: "markdown-pages", list: "/markdown-pages", meta: { label: "Markdown-страницы", icon: <ReadOutlined /> } },
     { name: "platform/teachers", list: "/platform/teachers", meta: { label: "Преподаватели", icon: <TeamOutlined /> } },
@@ -138,6 +144,9 @@ export default function App() {
         <Route path="levels" element={<RequireRole role="Teacher"><LevelsList /></RequireRole>} />
         <Route path="levels/create" element={<RequireRole role="Teacher"><LevelEdit create /></RequireRole>} />
         <Route path="levels/:id/edit" element={<RequireRole role="Teacher"><LevelEdit /></RequireRole>} />
+        <Route path="factory-levels" element={<RequireRole role="Teacher"><FactoryLevelsList /></RequireRole>} />
+        <Route path="factory-levels/create" element={<RequireRole role="Teacher"><FactoryLevelEdit create /></RequireRole>} />
+        <Route path="factory-levels/:id/edit" element={<RequireRole role="Teacher"><FactoryLevelEdit /></RequireRole>} />
         <Route path="cases" element={<RequireRole role="Teacher"><CasesList /></RequireRole>} />
         <Route path="cases/create" element={<RequireRole role="Teacher"><CaseEdit create /></RequireRole>} />
         <Route path="cases/:id" element={<RequireRole role="Teacher"><CaseEdit /></RequireRole>} />

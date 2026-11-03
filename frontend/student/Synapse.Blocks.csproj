@@ -25,4 +25,11 @@
     <ProjectReference Include="../../shared/Synapse.Blocks.Core/Synapse.Blocks.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="../../backend/Synapse.Blocks.Api/FactoryLevels/StarterFactoryLevels.json"
+             Link="wwwroot/factory-demo-levels.json"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

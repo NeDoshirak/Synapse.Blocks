@@ -1,7 +1,7 @@
-import { BookOutlined, CodeOutlined, FileMarkdownOutlined } from "@ant-design/icons";
+import { BookOutlined, CodeOutlined, ExperimentOutlined, FileMarkdownOutlined } from "@ant-design/icons";
 import { Button, Card, Input, Radio, Select, Space, Tag, Typography } from "antd";
 import { useState } from "react";
-import type { CaseProgressionMode, CaseSectionDraft, MarkdownPage, TeacherLevel } from "../../types/api";
+import type { CaseProgressionMode, CaseSectionDraft, FactoryTeacherLevel, MarkdownPage, TeacherLevel } from "../../types/api";
 import {
   addSectionItem,
   createCaseSection,
@@ -15,6 +15,7 @@ import {
 
 interface Props {
   levels: TeacherLevel[];
+  factoryLevels: FactoryTeacherLevel[];
   markdownPages: MarkdownPage[];
   sections: CaseSectionDraft[];
   progressionMode: CaseProgressionMode;
@@ -25,6 +26,7 @@ interface Props {
 
 export function CaseSectionsEditor({
   levels,
+  factoryLevels,
   markdownPages,
   sections,
   progressionMode,
@@ -34,10 +36,12 @@ export function CaseSectionsEditor({
 }: Props) {
   const [pendingBySection, setPendingBySection] = useState<Record<string, string>>({});
   const selectedLevelIds = new Set(sections.flatMap(section => section.items.flatMap(item => item.kind === "level" && item.levelVersionId ? [item.levelVersionId] : [])));
+  const selectedFactoryIds = new Set(sections.flatMap(section => section.items.flatMap(item => item.kind === "factory" && item.factoryLevelVersionId ? [item.factoryLevelVersionId] : [])));
   const levelByVersion = new Map(levels.map(level => [level.currentVersionId, level] as const));
+  const factoryByVersion = new Map(factoryLevels.map(level => [level.currentVersionId, level] as const));
   const pageByVersion = new Map(markdownPages.map(page => [page.currentVersionId, page] as const));
 
-  const assign = (sectionId: string, kind: "level" | "markdown", versionId?: string) => {
+  const assign = (sectionId: string, kind: "level" | "factory" | "markdown", versionId?: string) => {
     if (!versionId) return;
     if (kind === "level") {
       const level = levelByVersion.get(versionId);
@@ -45,6 +49,15 @@ export function CaseSectionsEditor({
       onChange(addSectionItem(sections, sectionId, {
         kind,
         levelVersionId: versionId,
+        displayTitle: "",
+        canonicalTitle: level.title,
+      }));
+    } else if (kind === "factory") {
+      const level = factoryByVersion.get(versionId);
+      if (!level) return;
+      onChange(addSectionItem(sections, sectionId, {
+        kind,
+        factoryLevelVersionId: versionId,
         displayTitle: "",
         canonicalTitle: level.title,
       }));
@@ -113,6 +126,24 @@ export function CaseSectionsEditor({
               assign(section.clientId, "level", versionId);
             }}
           />
+        <Select
+          showSearch
+          allowClear
+          value={pendingBySection[`${section.clientId}:factory`] || undefined}
+          disabled={disabled || !factoryLevels.length}
+          placeholder="Добавить производство"
+          optionFilterProp="label"
+          style={{ minWidth: 220, flex: 1 }}
+          options={factoryLevels.map(level => ({
+            value: level.currentVersionId,
+            label: `${level.title} · v${level.version}`,
+            disabled: selectedFactoryIds.has(level.currentVersionId),
+          }))}
+          onChange={versionId => {
+            setPendingBySection(current => ({ ...current, [`${section.clientId}:factory`]: versionId ?? "" }));
+            assign(section.clientId, "factory", versionId);
+          }}
+        />
           <Select
             showSearch
             allowClear
@@ -136,17 +167,18 @@ export function CaseSectionsEditor({
           : <Space direction="vertical" size="small" style={{ width: "100%" }}>
             {section.items.map((assignment, index) => {
               const level = assignment.kind === "level" && assignment.levelVersionId ? levelByVersion.get(assignment.levelVersionId) : undefined;
+              const factoryLevel = assignment.kind === "factory" && assignment.factoryLevelVersionId ? factoryByVersion.get(assignment.factoryLevelVersionId) : undefined;
               const page = assignment.kind === "markdown" && assignment.markdownPageVersionId ? pageByVersion.get(assignment.markdownPageVersionId) : undefined;
-              const canonicalTitle = level?.title ?? page?.title ?? assignment.canonicalTitle ?? "Недоступный материал";
-              const version = level?.version ?? page?.version;
+              const canonicalTitle = level?.title ?? factoryLevel?.title ?? page?.title ?? assignment.canonicalTitle ?? "Недоступный материал";
+              const version = level?.version ?? factoryLevel?.version ?? page?.version;
               return <Card key={assignment.clientId} size="small" styles={{ body: { padding: 12 } }}>
                 <Space direction="vertical" size="small" style={{ width: "100%" }}>
                   <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
                     <Space>
-                      {assignment.kind === "level" ? <CodeOutlined /> : <FileMarkdownOutlined />}
+                      {assignment.kind === "level" ? <CodeOutlined /> : assignment.kind === "factory" ? <ExperimentOutlined /> : <FileMarkdownOutlined />}
                       <Typography.Text strong>{index + 1}. {canonicalTitle}{version ? ` · v${version}` : ""}</Typography.Text>
                       {assignment.isBuiltIn && <Tag color="purple">Демо</Tag>}
-                      <Tag>{assignment.kind === "level" ? "Уровень" : "Страница"}</Tag>
+                      <Tag>{assignment.kind === "level" ? "Блочный уровень" : assignment.kind === "factory" ? "Производство" : "Страница"}</Tag>
                     </Space>
                     <Space size="small">
                       <Button type="link" aria-label="Переместить материал выше" disabled={disabled || index === 0} onClick={() => onChange(moveSectionItem(sections, section.clientId, index, -1))}>↑</Button>

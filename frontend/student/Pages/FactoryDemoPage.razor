@@ -1,0 +1,81 @@
+@page "/factory-demo"
+@using System.Text.Json
+@using Synapse.Blocks.Serialization
+@using Synapse.Blocks.Models
+@inject HttpClient Http
+
+<PageTitle>Демо фабричных уровней — ФВС/Код</PageTitle>
+
+@if (_loading)
+{
+    <div class="factory-demo-loading"><span></span><p>Подготавливаем демонстрационный цех…</p></div>
+}
+else if (!string.IsNullOrWhiteSpace(_error))
+{
+    <section class="factory-demo-error"><h1>Демо временно недоступно</h1><p>@_error</p></section>
+}
+else if (CurrentLevel is { } level)
+{
+    <section class="factory-demo-intro">
+        <div>
+            <span>ИНЖЕНЕРНЫЙ ФАКУЛЬТЕТ · ДЕМО-ЦЕХ</span>
+            <h1>Цепочки производства</h1>
+            <p>Собирай сырьё, соединяй и разделяй потоки, запускай станки. Попробуй шесть задач по нарастающей сложности.</p>
+        </div>
+        <div class="factory-demo-step"><b>@((_selectedIndex + 1).ToString("00"))</b><span>/ @_levels.Count</span></div>
+    </section>
+    <nav class="factory-demo-levels" aria-label="Демонстрационные миссии">
+        <button type="button" class="factory-demo-nav" @onclick="Previous" disabled="@(_selectedIndex == 0)">← Предыдущая</button>
+        <div class="factory-demo-level-buttons">
+            @for (var index = 0; index < _levels.Count; index++)
+            {
+                var itemIndex = index;
+                <button type="button" class="@(itemIndex == _selectedIndex ? "is-current" : "")" @onclick="() => Select(itemIndex)">
+                    <small>@(itemIndex + 1). ЗАДАЧА</small><strong>@_levels[itemIndex].Title</strong>
+                </button>
+            }
+        </div>
+        <button type="button" class="factory-demo-nav" @onclick="Next" disabled="@(_selectedIndex >= _levels.Count - 1)">Следующая →</button>
+    </nav>
+    <p class="factory-demo-hint"><span>СВОБОДНАЯ ПРОБА</span> Здесь можно строить и запускать симуляцию. Для зачёта и сохранения прогресса открой набор по ссылке преподавателя.</p>
+    <FactoryLevelView @key="_selectedIndex"
+                      Level="level"
+                      AttemptId="_demoAttemptId"
+                      FactoryLevelVersionId="level.Id"
+                      IsPreview="true" />
+}
+
+@code {
+    private readonly Guid _demoAttemptId = Guid.NewGuid();
+    private List<FactoryLevelDefinition> _levels = [];
+    private bool _loading = true;
+    private string _error = "";
+    private int _selectedIndex;
+    private FactoryLevelDefinition? CurrentLevel => _selectedIndex >= 0 && _selectedIndex < _levels.Count ? _levels[_selectedIndex] : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var json = await Http.GetStringAsync("factory-demo-levels.json");
+            _levels = JsonSerializer.Deserialize(json, AppJsonSerializerContext.Default.FactoryLevelDefinitionArray)?.OrderBy(item => item.Order).ToList() ?? [];
+            if (_levels.Count == 0) _error = "Не удалось загрузить демонстрационные миссии.";
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Не удалось загрузить задания. Обновите страницу и попробуйте ещё раз.";
+        }
+        catch (JsonException)
+        {
+            _error = "Файл демонстрационных заданий повреждён.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Select(int index) => _selectedIndex = index;
+    private void Previous() => _selectedIndex = Math.Max(0, _selectedIndex - 1);
+    private void Next() => _selectedIndex = Math.Min(_levels.Count - 1, _selectedIndex + 1);
+}

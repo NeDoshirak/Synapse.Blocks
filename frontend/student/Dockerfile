@@ -9,6 +9,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY shared/Synapse.Blocks.Core/ shared/Synapse.Blocks.Core/
 COPY frontend/student/ frontend/student/
+COPY backend/Synapse.Blocks.Api/FactoryLevels/StarterFactoryLevels.json backend/Synapse.Blocks.Api/FactoryLevels/StarterFactoryLevels.json
 COPY --from=markdown-assets /assets/wwwroot/lib/markdown/ frontend/student/wwwroot/lib/markdown/
 RUN dotnet publish frontend/student/Synapse.Blocks.csproj -c Release -o /app/publish
 

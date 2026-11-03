@@ -9,9 +9,9 @@ public enum CaseProgressionMode
     AllOpen
 }
 
-public sealed record CaseContentItemInput(string Kind, Guid? LevelVersionId, Guid? MarkdownPageVersionId, string? DisplayTitle);
+public sealed record CaseContentItemInput(string Kind, Guid? LevelVersionId, Guid? MarkdownPageVersionId, string? DisplayTitle, Guid? FactoryLevelVersionId = null);
 public sealed record CaseSectionInput(string? Title, IReadOnlyList<CaseContentItemInput> Items);
-public sealed record CaseContentItemDto(Guid Id, string Kind, Guid? LevelVersionId, Guid? MarkdownPageVersionId, int Order, string Title, string? DisplayTitle, bool IsBuiltIn);
+public sealed record CaseContentItemDto(Guid Id, string Kind, Guid? LevelVersionId, Guid? MarkdownPageVersionId, int Order, string Title, string? DisplayTitle, bool IsBuiltIn, Guid? FactoryLevelVersionId = null);
 public sealed record CaseSectionDto(Guid Id, string? Title, int Order, IReadOnlyList<CaseContentItemDto> Items);
 public sealed record TeacherCaseDto(Guid Id, string CaseType, string Title, string Description, bool IsPublished, bool Archived, CaseProgressionMode ProgressionMode, IReadOnlyList<CaseSectionDto> Sections, int ItemCount, bool ShareLinkActive);
 public sealed record StudentCaseLevelDto(Guid LevelVersionId, int Order, int? SectionOrder, string? SectionTitle, string DisplayTitle, LevelDefinition Definition);

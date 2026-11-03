@@ -23,6 +23,12 @@ public static class PlatformCaseEndpoints
             return levels is null ? Results.NotFound() : Results.Ok(levels);
         });
 
+        group.MapGet("/teachers/{teacherId}/factory-levels", async (string teacherId, PlatformCaseService service, CancellationToken ct) =>
+        {
+            var levels = await service.ListOwnerFactoryLevelsAsync(teacherId, ct);
+            return levels is null ? Results.NotFound() : Results.Ok(levels);
+        });
+
         group.MapGet("/cases/{caseId:guid}", async (Guid caseId, PlatformCaseService service, CancellationToken ct) =>
         {
             var item = await service.GetAsync(caseId, ct);

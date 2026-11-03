@@ -23,8 +23,13 @@ export function canPublishCase(title: string, selected: string[] | CaseSectionDr
   }
   const sections = selected as CaseSectionDraft[];
   const items = sections.flatMap(section => section.items);
-  const levelIds = items.flatMap(item => item.kind === "level" && item.levelVersionId ? [item.levelVersionId] : []);
-  return title.trim().length > 0 && items.length > 0 && items.length <= 100 && new Set(levelIds).size === levelIds.length;
+  const uniqueVersionIds = items.flatMap(item => {
+    if (item.kind === "level" && item.levelVersionId) return [`level:${item.levelVersionId}`];
+    if (item.kind === "factory" && item.factoryLevelVersionId) return [`factory:${item.factoryLevelVersionId}`];
+    return [];
+  });
+  return title.trim().length > 0 && items.length > 0 && items.length <= 100
+    && new Set(uniqueVersionIds).size === uniqueVersionIds.length;
 }
 
 export function createCaseSection(): CaseSectionDraft {
@@ -36,7 +41,12 @@ export function moveSection(sections: CaseSectionDraft[], index: number, directi
 }
 
 export function addSectionItem(sections: CaseSectionDraft[], sectionId: string, item: Omit<CaseContentItemDraft, "clientId">) {
-  if (item.kind === "level" && item.levelVersionId && sections.some(section => section.items.some(existing => existing.kind === "level" && existing.levelVersionId === item.levelVersionId))) return sections;
+  const isDuplicate = item.kind === "level"
+    ? sections.some(section => section.items.some(existing => existing.kind === "level" && existing.levelVersionId === item.levelVersionId))
+    : item.kind === "factory"
+      ? sections.some(section => section.items.some(existing => existing.kind === "factory" && existing.factoryLevelVersionId === item.factoryLevelVersionId))
+      : false;
+  if (isDuplicate) return sections;
   return sections.map(section => section.clientId === sectionId
     ? { ...section, items: [...section.items, { ...item, clientId: crypto.randomUUID() }] }
     : section);

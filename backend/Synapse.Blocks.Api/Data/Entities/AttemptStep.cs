@@ -13,6 +13,8 @@ public sealed class AttemptStep
     public string Title { get; set; } = "";
     public Guid? LevelVersionId { get; set; }
     public LevelVersionEntity? LevelVersion { get; set; }
+    public Guid? FactoryLevelVersionId { get; set; }
+    public FactoryLevelVersionEntity? FactoryLevelVersion { get; set; }
     public Guid? MarkdownPageVersionId { get; set; }
     public MarkdownPageVersion? MarkdownPageVersion { get; set; }
     public string? Markdown { get; set; }

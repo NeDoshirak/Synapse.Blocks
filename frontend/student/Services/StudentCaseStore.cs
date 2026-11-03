@@ -73,6 +73,19 @@ public sealed class StudentCaseStore(HttpClient http)
         return (await response.Content.ReadFromJsonAsync(AppJsonSerializerContext.Default.LevelEvaluationDto, cancellationToken))!;
     }
 
+    public async Task<FactoryEvaluationDto> EvaluateFactoryAsync(string token, Guid attemptId, Guid factoryLevelVersionId, FactoryPlan plan, CancellationToken cancellationToken = default)
+    {
+        ValidateToken(token);
+        var requestToken = await GetRequestTokenAsync(cancellationToken);
+        using var response = await SendAsync(HttpMethod.Post,
+            $"api/student/cases/{Uri.EscapeDataString(token)}/attempts/{attemptId}/factory/{factoryLevelVersionId}/evaluate",
+            plan, cancellationToken, requestToken);
+        if (response.StatusCode == HttpStatusCode.NotFound) throw new HttpRequestException("Попытка больше недоступна.", null, response.StatusCode);
+        if (response.StatusCode == HttpStatusCode.Conflict) throw new InvalidOperationException("Сначала завершите предыдущий шаг.");
+        await EnsureSuccessAsync(response);
+        return (await response.Content.ReadFromJsonAsync(AppJsonSerializerContext.Default.FactoryEvaluationDto, cancellationToken))!;
+    }
+
     private async Task<string> GetRequestTokenAsync(CancellationToken cancellationToken)
     {
         if (_requestToken is not null) return _requestToken;
@@ -93,6 +106,7 @@ public sealed class StudentCaseStore(HttpClient http)
                 CreateStudentParticipantRequest participant => JsonContent.Create(participant, AppJsonSerializerContext.Default.CreateStudentParticipantRequest),
                 EmptyStudentRequest empty => JsonContent.Create(empty, AppJsonSerializerContext.Default.EmptyStudentRequest),
                 BlockProgram program => JsonContent.Create(program, AppJsonSerializerContext.Default.BlockProgram),
+                FactoryPlan plan => JsonContent.Create(plan, AppJsonSerializerContext.Default.FactoryPlan),
                 _ => throw new InvalidOperationException("Unsupported student API request payload.")
             };
         }

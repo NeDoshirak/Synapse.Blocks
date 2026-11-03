@@ -8,6 +8,7 @@ public sealed class TeacherCase
     public Guid Id { get; set; } = Guid.NewGuid();
     public string OwnerId { get; set; } = "";
     public ApplicationUser Owner { get; set; } = null!;
+    public string? SeedKey { get; set; }
     public string CaseType { get; set; } = "orderedLevels";
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";

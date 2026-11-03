@@ -9,11 +9,11 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
-<PageTitle>@(ActiveMarkdownStep is { } markdownPage ? $"{markdownPage.Title} — ФВС/Код" : Sandbox ? "Песочница — Синапс" : "Игра — ФВС/Код")</PageTitle>
+<PageTitle>@(ActiveMarkdownStep is { } markdownPage ? $"{markdownPage.Title} — ФВС/Код" : ActiveFactoryStep is { } factoryPage ? $"{factoryPage.Title} — ФВС/Код" : Sandbox ? "Песочница — Синапс" : "Игра — ФВС/Код")</PageTitle>
 
-@if (!_loading && (ActiveLevel is not null || ActiveMarkdownStep is not null))
+@if (!_loading && (ActiveLevel is not null || ActiveMarkdownStep is not null || ActiveFactoryStep is not null))
 {
-    @if (ActiveLevel is not null && ActiveMarkdownStep is null)
+    @if (ActiveLevel is not null && ActiveMarkdownStep is null && ActiveFactoryStep is null)
     {
         <SectionContent SectionName="GameHeaderClear">
             <button type="button"
@@ -46,6 +46,18 @@ else if (ActiveMarkdownStep is { } markdownStep)
                          IsBusy="_completingMarkdown"
                          Error="@_markdownCompletionError"
                          OnContinue="ContinueMarkdownAsync" />
+}
+else if (ActiveFactoryStep is { FactoryDefinition: { } factoryDefinition } factoryStep)
+{
+    <FactoryLevelView @key="factoryStep.StepId"
+                      Level="factoryDefinition"
+                      AttemptId="_caseAttemptId!.Value"
+                      FactoryLevelVersionId="factoryStep.FactoryLevelVersionId!.Value"
+                      IsCompleted="@(factoryStep.IsCompleted || _completedStepIds.Contains(factoryStep.StepId))"
+                      IsBusy="_evaluatingFactory"
+                      ServerResult="_factoryEvaluation"
+                      Error="@_factoryEvaluationError"
+                      OnSubmit="SubmitFactoryPlanAsync" />
 }
 else if (ActiveLevel is null)
 {
@@ -608,6 +620,9 @@ else
     private string _progressionMode = "Sequential";
     private string _markdownCompletionError = "";
     private bool _completingMarkdown;
+    private bool _evaluatingFactory;
+    private FactoryEvaluationDto? _factoryEvaluation;
+    private string _factoryEvaluationError = "";
     private bool _showSuccess;
     private bool _running;
     private BlockKind? _helpKind;
@@ -664,9 +679,14 @@ else
 
     [Parameter] public bool Sandbox { get; set; }
 
-    private LevelDefinition? ActiveLevel => _levels.FirstOrDefault(level => level.Id == _activeLevelId) ?? _levels.FirstOrDefault();
+    private bool IsNonLevelCaseStep => _caseMode && _activeStepId is Guid activeStepId
+        && _attemptSteps.Any(step => step.StepId == activeStepId && step.Kind is "markdown" or "factory");
+    private LevelDefinition? ActiveLevel => IsNonLevelCaseStep ? null : _levels.FirstOrDefault(level => level.Id == _activeLevelId) ?? _levels.FirstOrDefault();
     private StudentCaseStepDto? ActiveMarkdownStep => _caseMode && _activeStepId is Guid stepId
         ? _attemptSteps.FirstOrDefault(step => step.StepId == stepId && step.Kind == "markdown")
+        : null;
+    private StudentCaseStepDto? ActiveFactoryStep => _caseMode && _activeStepId is Guid stepId
+        ? _attemptSteps.FirstOrDefault(step => step.StepId == stepId && step.Kind == "factory")
         : null;
     private Guid SelectedMenuItemId => _caseMode ? _activeStepId ?? Guid.Empty : ActiveLevel?.Id ?? Guid.Empty;
     private bool AttemptIsComplete => _attemptSteps.Count > 0 && _attemptSteps.All(step => step.IsCompleted);
@@ -686,7 +706,8 @@ else
         step.SectionTitle,
         step.Title,
         step.IsCompleted || _completedStepIds.Contains(step.StepId),
-        !CanSelectCaseStep(step))).ToArray();
+        !CanSelectCaseStep(step),
+        step.FactoryLevelVersionId)).ToArray();
     private IReadOnlyList<CaseMenuItem> LevelMenuItems => _caseMode
         ? CaseMenuItems
         : _levels.Select(level => new CaseMenuItem(
@@ -796,7 +817,7 @@ else
         }
         _loading = false;
         await LoadSolutionAsync();
-        if (!IsSandbox && ActiveMarkdownStep is null)
+        if (!IsSandbox && ActiveMarkdownStep is null && ActiveFactoryStep is null)
             ShowLevelIntro();
     }
 
@@ -923,6 +944,8 @@ else
         if (step is null || !CanSelectCaseStep(step)) return;
         ActivateAttemptStep(step);
         _markdownCompletionError = "";
+        _factoryEvaluationError = "";
+        _factoryEvaluation = null;
         _showSuccess = false;
         _introStepIndex = null;
         ClearProgram();
@@ -971,6 +994,42 @@ else
         }
     }
 
+    private async Task SubmitFactoryPlanAsync(FactoryPlan plan)
+    {
+        var step = ActiveFactoryStep;
+        if (step?.FactoryLevelVersionId is not Guid versionId || _caseToken is null || _caseAttemptId is not Guid attemptId
+            || _evaluatingFactory || step.IsCompleted || _completedStepIds.Contains(step.StepId)) return;
+
+        _factoryEvaluationError = "";
+        _factoryEvaluation = null;
+        _evaluatingFactory = true;
+        try
+        {
+            _factoryEvaluation = await StudentCaseStore.EvaluateFactoryAsync(_caseToken, attemptId, versionId, plan);
+            var attempt = await StudentCaseStore.GetCurrentAttemptAsync(_caseToken);
+            if (attempt?.AttemptId == attemptId)
+            {
+                _attemptSteps = attempt.Steps.OrderBy(item => item.Order).ToList();
+                _progressionMode = attempt.ProgressionMode;
+                _completedStepIds = _attemptSteps.Where(item => item.IsCompleted).Select(item => item.StepId).ToHashSet();
+                var completedVersions = attempt.CompletedLevelVersionIds.ToHashSet();
+                _completed = _caseLevelVersionIds.Where(pair => completedVersions.Contains(pair.Value)).Select(pair => pair.Key).ToHashSet();
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _factoryEvaluationError = ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _factoryEvaluationError = ex.Message;
+        }
+        finally
+        {
+            _evaluatingFactory = false;
+        }
+    }
+
     private async Task SelectLevelAsync(Guid id)
     {
         var requestedLevel = _levels.FirstOrDefault(level => level.Id == id);
@@ -985,7 +1044,7 @@ else
 
     private async Task LoadSolutionAsync()
     {
-        if (IsSandbox || ActiveMarkdownStep is not null || ActiveLevel is null) return;
+        if (IsSandbox || ActiveMarkdownStep is not null || ActiveFactoryStep is not null || ActiveLevel is null) return;
         var saved = _caseMode && _caseAttemptId is Guid attemptId && _caseLevelVersionIds.TryGetValue(ActiveLevel.Id, out var versionId)
             ? await SolutionStore.LoadCaseAsync(attemptId, versionId)
             : await SolutionStore.LoadAsync(ActiveLevel.Id);
@@ -999,7 +1058,7 @@ else
     private async Task PersistProgramAsync(int generation)
     {
         await Task.Delay(250);
-        if (generation != _saveGeneration || IsSandbox || ActiveMarkdownStep is not null || ActiveLevel is null || _loading) return;
+        if (generation != _saveGeneration || IsSandbox || ActiveMarkdownStep is not null || ActiveFactoryStep is not null || ActiveLevel is null || _loading) return;
         if (_caseMode && _caseAttemptId is Guid attemptId && _caseLevelVersionIds.TryGetValue(ActiveLevel.Id, out var versionId))
             await SolutionStore.SaveCaseAsync(attemptId, versionId, _program);
         else

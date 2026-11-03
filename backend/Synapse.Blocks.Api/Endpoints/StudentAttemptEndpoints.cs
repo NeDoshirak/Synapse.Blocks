@@ -4,6 +4,7 @@ using Synapse.Blocks.Api.Auth;
 using Synapse.Blocks.Api.Cases;
 using Synapse.Blocks.Api.Contracts.Students;
 using Synapse.Blocks.Api.Students;
+using Synapse.Blocks.Models;
 
 namespace Synapse.Blocks.Api.Endpoints;
 
@@ -134,6 +135,40 @@ public static class StudentAttemptEndpoints
                 return Results.Conflict(new { error = ex.Message });
             }
         }).WithMetadata(new RequestSizeLimitAttribute(ProgramEvaluationService.MaxRequestBytes));
+
+        group.MapPost("/{token}/attempts/{attemptId:guid}/factory/{factoryLevelVersionId:guid}/evaluate", async (
+            string token,
+            Guid attemptId,
+            Guid factoryLevelVersionId,
+            FactoryPlan plan,
+            HttpContext context,
+            IAntiforgery antiforgery,
+            ShareLinkService links,
+            FactoryEvaluationService evaluator,
+            CancellationToken ct) =>
+        {
+            if (!await AntiforgeryValidation.IsValidAsync(antiforgery, context)) return Results.BadRequest();
+            var sharedCase = await links.ResolveCaseAsync(token, ct);
+            if (sharedCase is null) return Results.NotFound(new { error = "Case unavailable." });
+            try
+            {
+                var evaluation = await evaluator.EvaluateAsync(sharedCase, context.Request.Cookies[ContinuationCookie] ?? "",
+                    attemptId, factoryLevelVersionId, plan, ct);
+                return evaluation is null ? Results.NotFound() : Results.Ok(evaluation);
+            }
+            catch (FactoryEvaluationSizeException)
+            {
+                return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            }
+            catch (FactoryEvaluationValidationException ex)
+            {
+                return Results.UnprocessableEntity(new { errors = ex.Errors });
+            }
+            catch (AttemptProgressConflictException ex)
+            {
+                return Results.Conflict(new { error = ex.Message });
+            }
+        }).WithMetadata(new RequestSizeLimitAttribute(FactoryEvaluationService.MaxRequestBytes));
         return app;
     }
 }

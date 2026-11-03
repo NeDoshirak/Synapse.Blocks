@@ -13,5 +13,6 @@ builder.Services.AddScoped<ProgressStore>();
 builder.Services.AddScoped<SolutionStore>();
 builder.Services.AddScoped<StudentCaseStore>();
 builder.Services.AddSingleton<BlockProgramRunner>();
+builder.Services.AddSingleton<FactorySimulator>();
 
 await builder.Build().RunAsync();

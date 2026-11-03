@@ -80,7 +80,7 @@
                                 var index = IndexOf(item.ItemId);
                                 <div id="@OptionId(index)"
                                      title="@MenuItemLabel(item)"
-                                     class="case-level-picker__option @(item.ItemId == SelectedLevelId ? "is-selected" : "") @(item.IsCompleted ? "is-completed" : "") @(item.IsDisabled ? "is-disabled" : "") @(item.Kind == "markdown" ? "is-reading" : "") @(index == _activeIndex ? "is-active" : "")"
+                                     class="case-level-picker__option @(item.ItemId == SelectedLevelId ? "is-selected" : "") @(item.IsCompleted ? "is-completed" : "") @(item.IsDisabled ? "is-disabled" : "") @(item.Kind == "markdown" ? "is-reading" : "") @(item.Kind == "factory" ? "is-factory" : "") @(index == _activeIndex ? "is-active" : "")"
                                      role="option"
                                      aria-selected="@(item.ItemId == SelectedLevelId)"
                                      aria-disabled="@item.IsDisabled"
@@ -94,6 +94,10 @@
                                     @if (item.Kind == "markdown")
                                     {
                                         <span class="case-level-picker__badge is-reading">@(item.IsDisabled ? "ЧТЕНИЕ · ЗАКРЫТО" : item.IsCompleted ? "ЧТЕНИЕ · ПРОЧИТАНО" : "ЧТЕНИЕ")</span>
+                                    }
+                                    else if (item.Kind == "factory")
+                                    {
+                                        <span class="case-level-picker__badge is-factory">@(item.IsDisabled ? "ПРОИЗВОДСТВО · ЗАКРЫТО" : item.IsCompleted ? "ПРОИЗВОДСТВО · ГОТОВО" : "ПРОИЗВОДСТВО")</span>
                                     }
                                     else if (item.ItemId == SelectedLevelId)
                                     {

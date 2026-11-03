@@ -1,0 +1,478 @@
+@using Synapse.Blocks.Models
+@using Synapse.Blocks.Serialization
+@using Synapse.Blocks.Services
+@inject FactorySimulator Simulator
+@inject SolutionStore SolutionStore
+
+<main class="factory-level">
+    <header class="factory-mission">
+        <div>
+            <span class="factory-eyebrow">ИНЖЕНЕРНАЯ ЗАДАЧА · @Level.GridSize × @Level.GridSize</span>
+            <h1>@Level.Title</h1>
+            <p>@Level.Description</p>
+            @if (!string.IsNullOrWhiteSpace(Level.Objective))
+            {
+                <div class="factory-objective"><span>ЗАКАЗ</span><strong>@Level.Objective</strong></div>
+            }
+        </div>
+        <div class="factory-order-card">
+            <span>НУЖНО ДОСТАВИТЬ</span>
+            <strong>@Level.TargetCount <small>×</small> @Level.TargetItem</strong>
+            <small>до хода @Level.TickLimit</small>
+        </div>
+    </header>
+
+    <section class="factory-workspace">
+        <aside class="factory-tools">
+            <div class="factory-panel-heading"><span>СТРОИТЕЛЬСТВО</span><small>выбери станок</small></div>
+            <div class="factory-tool-list">
+                <section class="factory-tool-group">
+                    <span>ПОТОК</span>
+                    @foreach (var building in Level.AllowedBuildings.Where(building => building is FactoryBuildingKind.Miner or FactoryBuildingKind.Conveyor or FactoryBuildingKind.Merger or FactoryBuildingKind.Splitter))
+                    {
+                        <button type="button"
+                                class="factory-tool @(SelectedBuilding == building && !_eraseMode ? "is-selected" : "")"
+                                @onclick="() => SelectBuilding(building)">
+                            <span class="factory-tool-icon kind-@KindClass(building)"><FactoryBuildingVisual Building="building" Direction="FactoryDirection.East" Ports="PalettePorts(building)" /></span>
+                            <span><strong>@FactoryCatalog.Label(building)</strong><small>@BuildingHint(building)</small></span>
+                        </button>
+                    }
+                </section>
+                <section class="factory-tool-group">
+                    <span>ОБОРУДОВАНИЕ</span>
+                    @foreach (var building in Level.AllowedBuildings.Where(FactoryCatalog.IsRecipeMachine))
+                    {
+                        <button type="button"
+                                class="factory-tool @(SelectedBuilding == building && !_eraseMode ? "is-selected" : "")"
+                                @onclick="() => SelectBuilding(building)">
+                            <span class="factory-tool-icon kind-@KindClass(building)"><FactoryBuildingVisual Building="building" Direction="FactoryDirection.East" Ports="PalettePorts(building)" /></span>
+                            <span><strong>@FactoryCatalog.Label(building)</strong><small>@BuildingHint(building)</small></span>
+                        </button>
+                    }
+                </section>
+            </div>
+            @if (Level.Recipes.Count > 0)
+            {
+                <section class="factory-recipe-guide">
+                    <strong>РЕЦЕПТЫ СТАНКОВ</strong>
+                    @foreach (var recipe in Level.Recipes)
+                    {
+                        <div class="factory-recipe-row">
+                            <span>@FactoryCatalog.Label(recipe.Building)</span>
+                            <small>@RecipeDescription(recipe)</small>
+                        </div>
+                    }
+                </section>
+            }
+            <button type="button" class="factory-erase @( _eraseMode ? "is-selected" : "")" @onclick="SelectEraser">⌫ <span>Убрать строение</span></button>
+            <div class="factory-tool-instructions">
+                <span>ПРАВИЛА ПОЛЯ</span>
+                <p>Стрелка задаёт выход. Входные материалы идут с лент, направленных в станок. Клик по зданию поворачивает его; разделитель чередует ветки, соединитель сводит потоки.</p>
+                <small>@(IsPreview ? "План действует только в этой демонстрации." : "Сохраняем план на этом устройстве автоматически.")</small>
+            </div>
+        </aside>
+
+        <div class="factory-board-column">
+            <div class="factory-board-toolbar">
+                <div><span class="factory-status-dot"></span><strong>ПРОИЗВОДСТВЕННАЯ ЛИНИЯ</strong></div>
+                <span class="factory-delivery-meter">ДОСТАВЛЕНО <b>@(CurrentFrame?.DeliveredCount ?? 0)</b> / @Level.TargetCount</span>
+            </div>
+            <div class="factory-board-scroll">
+                <div class="factory-board" style="--grid-size:@Level.GridSize" aria-label="Производственное поле">
+                    @for (var y = 0; y < Level.GridSize; y++)
+                    {
+                        @for (var x = 0; x < Level.GridSize; x++)
+                        {
+                            var cellX = x;
+                            var cellY = y;
+                            var deposit = DepositAt(cellX, cellY);
+                            var blocked = IsBlocked(cellX, cellY);
+                            var placement = PlacementAt(cellX, cellY);
+                            var isDelivery = cellX == Level.DeliveryX && cellY == Level.DeliveryY;
+                            var machine = placement is null ? null : MachineAt(cellX, cellY);
+                            var isActive = (machine?.ProcessingRemaining ?? 0) > 0 || (machine?.OutputCount ?? 0) > 0 || ItemsAt(cellX, cellY).Any();
+                            var cellDescription = CellDescription(cellX, cellY, deposit, blocked, placement, isDelivery);
+                            if (machine is not null) cellDescription += $"; {MachineStockDescription(machine)}";
+                            <button type="button"
+                                    class="factory-cell @(deposit is not null ? "has-deposit" : "") @(blocked ? "is-blocked" : "") @(isDelivery ? "is-delivery" : "") @(placement is not null ? $"has-{KindClass(placement.Building)}" : "")"
+                                    @onclick="() => ClickCell(cellX, cellY)"
+                                    title="@cellDescription"
+                                    aria-label="@cellDescription">
+                                @if (deposit is not null)
+                                {
+                                    <span class="factory-cell-resource" title="@deposit.Resource">◆</span>
+                                }
+                                @if (blocked)
+                                {
+                                    <span class="factory-cell-obstacle">⛰<small>СКАЛА</small></span>
+                                }
+                                @if (isDelivery)
+                                {
+                                    <span class="factory-cell-delivery">▣<small>СДАЧА</small></span>
+                                }
+                                @if (placement is not null)
+                                {
+                                    <span class="factory-cell-building kind-@KindClass(placement.Building)">
+                                        <FactoryBuildingVisual Building="placement.Building"
+                                                              Direction="placement.Direction"
+                                                              Ports="PortsAt(cellX, cellY, placement)"
+                                                              ConnectedPorts="ConnectedPortsAt(cellX, cellY, placement)"
+                                                              Active="isActive" />
+                                    </span>
+                                }
+                                @foreach (var item in ItemsAt(cellX, cellY).Take(3))
+                                {
+                                    <span class="factory-moving-item" title="@item.Item">•</span>
+                                }
+                                @if (machine is not null && placement?.Building != FactoryBuildingKind.Conveyor)
+                                {
+                                    <span class="factory-machine-count" title="@MachineStockDescription(machine)">@machine.InputCount · @machine.OutputCount</span>
+                                }
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+
+            <div class="factory-simulation-panel">
+                <div class="factory-simulation-head">
+                    <div><span>СИМУЛЯЦИЯ</span><small>@(_simulation is null ? "поле готово" : $"ход {CurrentFrame?.Tick ?? 0} / {_simulation.TicksRun}")</small></div>
+                    <div class="factory-simulation-controls">
+                        <button type="button" class="factory-run-button" @onclick="RunSimulation" disabled="@_busy">@( _simulation is null ? "Симулировать" : "Перезапустить")</button>
+                        @if (_simulation is not null)
+                        {
+                            <button type="button" @onclick="TogglePlayback" disabled="@(_simulation.Timeline.Count < 2)">@(_playing ? "Ⅱ Пауза" : "▶ Пуск")</button>
+                            <button type="button" @onclick="StepForward" disabled="@(_playing || _tickIndex >= _simulation.Timeline.Count - 1)">Шаг →</button>
+                            <button type="button" @onclick="JumpToEnd" disabled="@_playing">Итог</button>
+                        }
+                    </div>
+                </div>
+                @if (_simulation is not null)
+                {
+                    <div class="factory-timeline"><span style="width:@TimelineProgress%"></span></div>
+                    <div class="factory-result @(_simulation.Passed ? "is-passed" : "is-failed")">
+                        <span>@(_simulation.Passed ? "✓" : "○")</span>
+                        <div><strong>@_simulation.Status</strong><small>Задача: @Level.TargetCount × @Level.TargetItem · Ход @Level.TickLimit</small></div>
+                    </div>
+                    @if (_simulation.Errors.Count > 0)
+                    {
+                        <ul class="factory-errors">
+                            @foreach (var error in _simulation.Errors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    }
+                    @if (_simulation.Passed && !IsCompleted && !_busy && !IsBusy)
+                    {
+                        @if (!IsPreview)
+                        {
+                            <button type="button" class="factory-submit-button" @onclick="SubmitPlan">Сдать выполненный заказ →</button>
+                        }
+                    }
+                }
+                @if (ServerResult is not null && _submittedPlanSnapshot == PlanSnapshot())
+                {
+                    <div class="factory-server-result @(ServerResult.Passed ? "is-passed" : "is-failed")">
+                        <strong>@(ServerResult.Passed ? "ЗАДАНИЕ ЗАЧТЕНО" : "ЗАКАЗ ПОКА НЕ ВЫПОЛНЕН")</strong>
+                        <span>@ServerResult.Status</span>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Error))
+                {
+                    <p class="factory-submit-error">@Error</p>
+                }
+                @if (_busy)
+                {
+                    <p class="factory-submit-pending">Проверяем завод…</p>
+                }
+            </div>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Level.StoryIntro))
+    {
+        <details class="factory-story"><summary>История задачи</summary><p>@Level.StoryIntro</p></details>
+    }
+</main>
+
+@code {
+    [Parameter, EditorRequired] public FactoryLevelDefinition Level { get; set; } = new();
+    [Parameter] public Guid AttemptId { get; set; }
+    [Parameter] public Guid FactoryLevelVersionId { get; set; }
+    [Parameter] public bool IsCompleted { get; set; }
+    [Parameter] public bool IsPreview { get; set; }
+    [Parameter] public bool IsBusy { get; set; }
+    [Parameter] public FactoryEvaluationDto? ServerResult { get; set; }
+    [Parameter] public string Error { get; set; } = "";
+    [Parameter] public EventCallback<FactoryPlan> OnSubmit { get; set; }
+
+    private FactoryPlan _plan = new();
+    private FactoryBuildingKind? SelectedBuilding { get; set; }
+    private bool _eraseMode;
+    private FactorySimulationResult? _simulation;
+    private int _tickIndex;
+    private bool _playing;
+    private int _playbackGeneration;
+    private bool _busy;
+    private (Guid AttemptId, Guid VersionId)? _loadedKey;
+    private string? _submittedPlanSnapshot;
+
+    private FactoryTickSnapshot? CurrentFrame => _simulation is { Timeline.Count: > 0 }
+        ? _simulation.Timeline[Math.Clamp(_tickIndex, 0, _simulation.Timeline.Count - 1)]
+        : null;
+    private int TimelineProgress => _simulation is { Timeline.Count: > 1 }
+        ? (int)Math.Round(100d * _tickIndex / (_simulation.Timeline.Count - 1))
+        : 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = (AttemptId, FactoryLevelVersionId);
+        if (_loadedKey == key) return;
+        _loadedKey = key;
+        _plan = IsPreview ? new FactoryPlan() : await SolutionStore.LoadFactoryCaseAsync(AttemptId, FactoryLevelVersionId) ?? new FactoryPlan();
+        _simulation = null;
+        _tickIndex = 0;
+        _submittedPlanSnapshot = null;
+    }
+
+    private void SelectBuilding(FactoryBuildingKind building)
+    {
+        _eraseMode = false;
+        SelectedBuilding = building;
+    }
+
+    private void SelectEraser()
+    {
+        _eraseMode = true;
+        SelectedBuilding = null;
+    }
+
+    private async Task ClickCell(int x, int y)
+    {
+        if (IsBlocked(x, y)) return;
+        StopPlayback();
+        var existing = PlacementAt(x, y);
+        if (_eraseMode)
+        {
+            if (existing is not null) _plan.Placements.Remove(existing);
+        }
+        else if (SelectedBuilding is FactoryBuildingKind building)
+        {
+            if (x == Level.DeliveryX && y == Level.DeliveryY) return;
+            if (building == FactoryBuildingKind.Miner && DepositAt(x, y) is null) return;
+            if (building != FactoryBuildingKind.Miner && DepositAt(x, y) is not null) return;
+            if (existing is not null)
+            {
+                if (existing.Building == building)
+                {
+                    existing.Direction = NextDirection(existing.Direction);
+                }
+                else
+                {
+                    existing.Building = building;
+                }
+            }
+            else
+            {
+                if (x == Level.DeliveryX && y == Level.DeliveryY) return;
+                if (building == FactoryBuildingKind.Miner && DepositAt(x, y) is null) return;
+                if (building != FactoryBuildingKind.Miner && DepositAt(x, y) is not null) return;
+                _plan.Placements.Add(new FactoryPlacement
+                {
+                    X = x,
+                    Y = y,
+                    Building = building,
+                    Direction = FactoryDirection.East
+                });
+            }
+        }
+        else if (existing is not null)
+        {
+            existing.Direction = NextDirection(existing.Direction);
+        }
+        else
+        {
+            return;
+        }
+
+        _simulation = null;
+        _submittedPlanSnapshot = null;
+        await SavePlanAsync();
+    }
+
+    private async Task SavePlanAsync()
+    {
+        if (!IsPreview) await SolutionStore.SaveFactoryCaseAsync(AttemptId, FactoryLevelVersionId, _plan);
+    }
+
+    private void RunSimulation()
+    {
+        StopPlayback();
+        _simulation = Simulator.Run(Level, _plan);
+        _tickIndex = 0;
+        _submittedPlanSnapshot = null;
+    }
+
+    private async Task TogglePlayback()
+    {
+        if (_simulation is null || _simulation.Timeline.Count < 2) return;
+        if (_playing)
+        {
+            StopPlayback();
+            return;
+        }
+        if (_tickIndex >= _simulation.Timeline.Count - 1) _tickIndex = 0;
+        _playing = true;
+        var generation = ++_playbackGeneration;
+        while (_playing && generation == _playbackGeneration && _simulation is not null && _tickIndex < _simulation.Timeline.Count - 1)
+        {
+            await Task.Delay(105);
+            if (!_playing || generation != _playbackGeneration || _simulation is null) break;
+            _tickIndex++;
+            StateHasChanged();
+        }
+        if (generation == _playbackGeneration) _playing = false;
+    }
+
+    private void StopPlayback()
+    {
+        _playing = false;
+        _playbackGeneration++;
+    }
+
+    private void StepForward()
+    {
+        if (_simulation is null || _tickIndex >= _simulation.Timeline.Count - 1) return;
+        _tickIndex++;
+    }
+
+    private void JumpToEnd()
+    {
+        if (_simulation is null) return;
+        _tickIndex = _simulation.Timeline.Count - 1;
+    }
+
+    private async Task SubmitPlan()
+    {
+        if (_simulation?.Passed != true || _busy || IsBusy || IsCompleted) return;
+        _submittedPlanSnapshot = PlanSnapshot();
+        _busy = true;
+        try { await OnSubmit.InvokeAsync(_plan); }
+        finally { _busy = false; }
+    }
+
+    private string PlanSnapshot() => System.Text.Json.JsonSerializer.Serialize(_plan, AppJsonSerializerContext.Default.FactoryPlan);
+    private FactoryPlacement? PlacementAt(int x, int y) => _plan.Placements.FirstOrDefault(item => item.X == x && item.Y == y);
+    private FactoryDeposit? DepositAt(int x, int y) => Level.Deposits.FirstOrDefault(item => item.X == x && item.Y == y);
+    private bool IsBlocked(int x, int y) => Level.BlockedCells.Any(item => item.X == x && item.Y == y);
+    private FactoryMachineVisual? MachineAt(int x, int y) => CurrentFrame?.Machines.FirstOrDefault(item => item.X == x && item.Y == y);
+    private IEnumerable<FactoryItemVisual> ItemsAt(int x, int y) => CurrentFrame?.Items.Where(item => item.X == x && item.Y == y) ?? [];
+
+    private static string CellDescription(int x, int y, FactoryDeposit? deposit, bool blocked, FactoryPlacement? placement, bool delivery)
+    {
+        if (delivery) return "Приёмник готовой продукции";
+        if (blocked) return "Препятствие: строить и проводить ресурс нельзя";
+        if (placement is not null) return $"{FactoryCatalog.Label(placement.Building)}, направление: {FactoryCatalog.Label(placement.Direction)}";
+        if (deposit is not null) return $"Месторождение: {deposit.Resource}, запас {deposit.Quantity}";
+        return $"Свободная клетка {x + 1}, {y + 1}";
+    }
+
+    private static string RecipeDescription(FactoryRecipe recipe)
+    {
+        var inputs = string.Join(" + ", recipe.Inputs.Select(input => $"{input.Count} × {input.Item}"));
+        return $"{inputs} → {recipe.OutputCount} × {recipe.OutputItem} · {recipe.ProcessingTicks} ход.";
+    }
+
+    private static string MachineStockDescription(FactoryMachineVisual machine)
+    {
+        var inputs = machine.InputMaterials.Count == 0
+            ? "вход пуст"
+            : $"на входе {string.Join(", ", machine.InputMaterials.Select(input => $"{input.Count} × {input.Item}"))}";
+        return $"{inputs}; готовых деталей на выходе: {machine.OutputCount}; осталось ходов обработки: {machine.ProcessingRemaining}.";
+    }
+
+    private static FactoryDirection NextDirection(FactoryDirection direction) => direction switch
+    {
+        FactoryDirection.North => FactoryDirection.East,
+        FactoryDirection.East => FactoryDirection.South,
+        FactoryDirection.South => FactoryDirection.West,
+        _ => FactoryDirection.North
+    };
+
+    private static string KindClass(FactoryBuildingKind building) => building.ToString().ToLowerInvariant();
+
+    private static string BuildingHint(FactoryBuildingKind building) => building switch
+    {
+        FactoryBuildingKind.Miner => "ставится на руду",
+        FactoryBuildingKind.Conveyor => "направь по стрелке",
+        FactoryBuildingKind.Merger => "сводит несколько лент",
+        FactoryBuildingKind.Splitter => "делит поток на две ветки",
+        FactoryBuildingKind.Crusher => "дробит каменную руду",
+        FactoryBuildingKind.Smelter => "переплавляет руду",
+        FactoryBuildingKind.ChemicalPlant => "смешивает компоненты",
+        FactoryBuildingKind.Press => "формует заготовку",
+        FactoryBuildingKind.Assembler => "собирает детали",
+        _ => ""
+    };
+
+    private IReadOnlyList<FactoryDirection> PalettePorts(FactoryBuildingKind building) => building switch
+    {
+        FactoryBuildingKind.Splitter => [FactoryDirection.West, FactoryDirection.East, FactoryDirection.South],
+        FactoryBuildingKind.Merger => [FactoryDirection.West, FactoryDirection.South, FactoryDirection.East],
+        FactoryBuildingKind.Conveyor => [FactoryDirection.West, FactoryDirection.East],
+        _ => [FactoryDirection.West, FactoryDirection.East]
+    };
+
+    private IReadOnlyList<FactoryDirection> PortsAt(int x, int y, FactoryPlacement placement)
+    {
+        var ports = ConnectedPortsAt(x, y, placement).ToHashSet();
+        foreach (var direction in OutputDirections(placement)) ports.Add(direction);
+        ports.Add(Opposite(placement.Direction));
+        return ports.ToArray();
+    }
+
+    private IReadOnlyList<FactoryDirection> ConnectedPortsAt(int x, int y, FactoryPlacement placement)
+    {
+        var connected = new HashSet<FactoryDirection>();
+        foreach (var direction in Enum.GetValues<FactoryDirection>())
+        {
+            var (neighborX, neighborY) = Step(x, y, direction);
+            var neighbor = PlacementAt(neighborX, neighborY);
+            if (neighbor is not null
+                && OutputDirections(neighbor).Contains(Opposite(direction))
+                && CanReceiveFrom(placement.Building, neighbor.Building))
+                connected.Add(direction);
+
+            if (OutputDirections(placement).Contains(direction)
+                && ((neighbor is not null && CanReceiveFrom(neighbor.Building, placement.Building))
+                    || (neighbor is null && neighborX == Level.DeliveryX && neighborY == Level.DeliveryY && FactoryCatalog.IsTransport(placement.Building))))
+                connected.Add(direction);
+        }
+        return connected.ToArray();
+    }
+
+    private static IReadOnlyList<FactoryDirection> OutputDirections(FactoryPlacement placement) => placement.Building == FactoryBuildingKind.Splitter
+        ? [placement.Direction, TurnRight(placement.Direction)]
+        : [placement.Direction];
+
+    private static bool CanReceiveFrom(FactoryBuildingKind target, FactoryBuildingKind source) => target switch
+    {
+        FactoryBuildingKind.Conveyor => true,
+        FactoryBuildingKind.Merger or FactoryBuildingKind.Splitter => FactoryCatalog.IsTransport(source),
+        _ when FactoryCatalog.IsRecipeMachine(target) => FactoryCatalog.IsTransport(source),
+        _ => false
+    };
+
+    private static (int X, int Y) Step(int x, int y, FactoryDirection direction) => direction switch
+    {
+        FactoryDirection.North => (x, y - 1),
+        FactoryDirection.East => (x + 1, y),
+        FactoryDirection.South => (x, y + 1),
+        _ => (x - 1, y)
+    };
+
+    private static FactoryDirection Opposite(FactoryDirection direction) => (FactoryDirection)(((int)direction + 2) % 4);
+
+    private static FactoryDirection TurnRight(FactoryDirection direction) => (FactoryDirection)(((int)direction + 1) % 4);
+}
