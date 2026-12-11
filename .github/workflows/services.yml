@@ -2,7 +2,7 @@ name: Microservice pipeline
 on:
   pull_request:
   push:
-    branches: [master, release]
+    branches: [master, release, feature/microservice-pipeline]
     tags: ['v*']
   workflow_dispatch:
 
