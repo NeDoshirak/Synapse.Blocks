@@ -19,7 +19,7 @@ public sealed class CaseOwnershipTests(PostgreSqlFixture database) : IClassFixtu
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("orderedLevels", json.RootElement.GetProperty("caseType").GetString());
-        var levels = json.RootElement.GetProperty("levels");
+        var levels = json.RootElement.GetProperty("sections")[0].GetProperty("items");
         Assert.Equal(second.VersionId, levels[0].GetProperty("levelVersionId").GetGuid());
         Assert.Equal(0, levels[0].GetProperty("order").GetInt32());
         Assert.Equal(first.VersionId, levels[1].GetProperty("levelVersionId").GetGuid());
@@ -27,10 +27,13 @@ public sealed class CaseOwnershipTests(PostgreSqlFixture database) : IClassFixtu
     }
 
     [Fact]
-    public async Task Empty_case_duplicate_versions_and_more_than_one_hundred_levels_are_rejected()
+    public async Task Empty_draft_cannot_be_published_and_duplicate_or_excessive_versions_are_rejected()
     {
         using var teacher = await TeacherTestClients.CreateAsync(_factory);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await CaseTestSupport.CreateCaseAsync(teacher, "Empty")).StatusCode);
+        var emptyDraft = await CaseTestSupport.CreateCaseAsync(teacher, "Empty");
+        Assert.Equal(HttpStatusCode.Created, emptyDraft.StatusCode);
+        var draftId = await CaseTestSupport.GetCaseIdAsync(emptyDraft);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await teacher.PostAsync($"/api/teacher/cases/{draftId}/publish", null)).StatusCode);
         var level = await CaseTestSupport.CreateLevelAsync(teacher, "One");
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await CaseTestSupport.CreateCaseAsync(teacher, "Duplicate", level.VersionId, level.VersionId)).StatusCode);
         var tooMany = Enumerable.Repeat(level.VersionId, 101).ToArray();
@@ -47,7 +50,7 @@ public sealed class CaseOwnershipTests(PostgreSqlFixture database) : IClassFixtu
 
         using var other = await TeacherTestClients.CreateAsync(_factory);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/teacher/cases/{caseId}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/teacher/cases/{caseId}", new { caseType = "orderedLevels", title = "stolen", description = "", orderedLevelVersionIds = new[] { level.VersionId } })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/teacher/cases/{caseId}", new { caseType = "orderedLevels", title = "stolen", description = "", sections = new[] { new { items = new[] { new { kind = "level", levelVersionId = level.VersionId } } } } })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"/api/teacher/cases/{caseId}/publish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"/api/teacher/cases/{caseId}/share-link", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/teacher/cases/{caseId}")).StatusCode);

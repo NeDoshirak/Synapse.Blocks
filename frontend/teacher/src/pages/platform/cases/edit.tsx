@@ -1,7 +1,7 @@
 import { ArrowLeftOutlined, CopyOutlined, QrcodeOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Input, QRCode, Select, Space, Spin, Typography, message } from "antd";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { CaseSectionsEditor } from "../../../components/cases/CaseSectionsEditor";
 import { canPublishCase, createCaseSection } from "../../../resources/caseOrder";
 import { apiClient } from "../../../providers/apiClient";

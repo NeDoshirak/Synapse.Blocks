@@ -19,16 +19,11 @@ public sealed class CookieAndCsrfTests(PostgreSqlFixture database) : IClassFixtu
     [Fact]
     public async Task Cookie_authenticated_content_mutation_requires_antiforgery_header()
     {
-        using var client = _factory.CreateClient(new() { HandleCookies = true });
-        var csrf = await client.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
-        client.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
-        var signIn = await client.PostAsJsonAsync("/api/auth/sign-in", new { email = "admin@example.test", password = "Admin-password-123!" });
-        Assert.Equal(HttpStatusCode.OK, signIn.StatusCode);
+        using var client = await TeacherTestClients.SignInAsync(_factory, TeacherTestClients.AdminEmail, TeacherTestClients.AdminPassword);
         client.DefaultRequestHeaders.Remove("RequestVerificationToken");
         var response = await client.PostAsJsonAsync("/api/teacher/cases", new { caseType = "orderedLevels", title = "No token", description = "", orderedLevelVersionIds = Array.Empty<Guid>() });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     public void Dispose() => _factory.Dispose();
-    private sealed record CsrfDto(string RequestToken);
 }

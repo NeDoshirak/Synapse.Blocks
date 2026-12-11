@@ -5,16 +5,17 @@ using Synapse.Blocks.Api.Contracts.Cases;
 using Synapse.Blocks.Api.Contracts.Students;
 using Synapse.Blocks.Api.Data;
 using Synapse.Blocks.Api.Data.Entities;
+using Synapse.Blocks.Evaluation;
 using Synapse.Blocks.Models;
 using Synapse.Blocks.Services;
 
 namespace Synapse.Blocks.Api.Students;
 
-public sealed class ProgramEvaluationService(AppDbContext db, AttemptService attempts, BlockProgramRunner runner)
+public sealed class ProgramEvaluationService(AppDbContext db, AttemptService attempts, BlockProgramRunner runner, ProgramEvaluatorClient evaluator)
 {
-    public const int MaxRequestBytes = 256 * 1024;
-    public const int MaxNodes = 500;
-    public const int MaxConnections = 1000;
+    public const int MaxRequestBytes = EvaluationLimits.MaxProgramBytes;
+    public const int MaxNodes = EvaluationLimits.MaxNodes;
+    public const int MaxConnections = EvaluationLimits.MaxConnections;
 
     public async Task<LevelEvaluationDto?> EvaluateAsync(
         TeacherCase sharedCase,
@@ -24,48 +25,31 @@ public sealed class ProgramEvaluationService(AppDbContext db, AttemptService att
         BlockProgram? program,
         CancellationToken cancellationToken = default)
     {
-        if (program is null) throw new ProgramEvaluationValidationException(["A block program is required."]);
+        if (program?.Nodes is null || program.Connections is null) throw new ProgramEvaluationValidationException(["A block program is required."]);
         if (JsonSerializer.SerializeToUtf8Bytes(program).Length > MaxRequestBytes
             || program.Nodes.Count > MaxNodes || program.Connections.Count > MaxConnections)
             throw new ProgramEvaluationSizeException();
         var validationErrors = runner.Validate(program);
         if (validationErrors.Count != 0) throw new ProgramEvaluationValidationException(validationErrors);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        var snapshot = await attempts.FindAttemptAsync(sharedCase.Id, attemptId, continuationToken, cancellationToken, tracking: false);
+        if (snapshot is null || !CanEvaluate(snapshot, levelVersionId)) return null;
+        var definitionJson = await db.LevelVersions.Where(item => item.Id == levelVersionId)
+            .Select(item => item.DefinitionJson).SingleOrDefaultAsync(cancellationToken);
+        if (definitionJson is null) return null;
+        var definition = JsonSerializer.Deserialize<LevelDefinition>(definitionJson, JsonOptions)
+            ?? throw new InvalidOperationException("Level definition snapshot is invalid.");
+
+        // Run against the immutable version before taking a database lock or changing progress.
+        var runResults = await evaluator.RunAsync(program, definition, cancellationToken);
+
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext({0}))", [attemptId.ToString()], cancellationToken);
         var attempt = await attempts.FindAttemptAsync(sharedCase.Id, attemptId, continuationToken, cancellationToken);
-        if (attempt is null) return null;
-
+        if (attempt is null || !CanEvaluate(attempt, levelVersionId)) return null;
         var orderedVersionIds = JsonSerializer.Deserialize<List<Guid>>(attempt.LevelVersionIdsJson) ?? [];
-        if (!orderedVersionIds.Contains(levelVersionId)) return null;
-        var levelSnapshot = await db.LevelVersions.SingleOrDefaultAsync(item => item.Id == levelVersionId, cancellationToken);
-        if (levelSnapshot is null) return null;
-        var definition = JsonSerializer.Deserialize<LevelDefinition>(levelSnapshot.DefinitionJson, JsonOptions)
-            ?? throw new InvalidOperationException("Level definition snapshot is invalid.");
-        var orderedLevels = orderedVersionIds.ToArray();
-        var completedIds = attempt.LevelResults.Where(result => result.Completed).Select(result => result.LevelVersionId).ToHashSet();
-        var completedLevelCount = 0;
-        while (completedLevelCount < orderedLevels.Length && completedIds.Contains(orderedLevels[completedLevelCount]))
-            completedLevelCount++;
-        AttemptStep? levelStep = null;
-        if (attempt.Steps.Count > 0)
-        {
-            levelStep = attempt.Steps.SingleOrDefault(step => step.Kind == "level" && step.LevelVersionId == levelVersionId);
-            if (levelStep is null) return null;
-            if (!levelStep.Completed && attempt.ProgressionMode == Synapse.Blocks.Api.Contracts.Cases.CaseProgressionMode.Sequential)
-            {
-                var nextStep = attempt.Steps.OrderBy(step => step.Order).FirstOrDefault(step => !step.Completed);
-                if (nextStep?.Id != levelStep.Id) throw new AttemptProgressConflictException();
-            }
-        }
-        else
-        {
-            var levelIndex = orderedLevels.ToList().IndexOf(levelVersionId);
-            if (levelIndex < completedLevelCount) { /* completed legacy levels remain selectable */ }
-            else if (levelIndex > completedLevelCount) throw new AttemptProgressConflictException();
-        }
-
-        var runResults = runner.RunAll(program, definition);
+        var completedIds = attempt.LevelResults.Where(item => item.Completed).Select(item => item.LevelVersionId).ToHashSet();
+        var levelStep = attempt.Steps.SingleOrDefault(step => step.Kind == "level" && step.LevelVersionId == levelVersionId);
         var passed = runResults.Count == definition.Tests.Count && runResults.All(result => result.Passed);
         var result = attempt.LevelResults.SingleOrDefault(item => item.LevelVersionId == levelVersionId);
         if (result is null)
@@ -86,9 +70,10 @@ public sealed class ProgramEvaluationService(AppDbContext db, AttemptService att
             levelStep.CompletedAt ??= DateTimeOffset.UtcNow;
         }
 
+        if (passed) completedIds.Add(levelVersionId);
         var isComplete = attempt.Steps.Count > 0
             ? attempt.Steps.All(step => step.Completed)
-            : passed && completedLevelCount + 1 == orderedLevels.Length;
+            : orderedVersionIds.All(completedIds.Contains);
         if (isComplete)
         {
             attempt.Status = "Completed";
@@ -97,13 +82,34 @@ public sealed class ProgramEvaluationService(AppDbContext db, AttemptService att
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        if (passed) completedIds.Add(levelVersionId);
-
-        var publicResults = runResults
-            .Where(result => definition.Tests.Any(test => test.Id == result.TestId && !test.Hidden))
-            .Select(result => new PublicTestResultDto(result.TestId, result.Name, result.Passed, result.Input, result.Expected, result.Actual, result.Error))
+        var publicResults = definition.Tests
+            .Select((test, index) => (Test: test, Run: runResults[index]))
+            .Where(item => !item.Test.Hidden)
+            .Select(item => new PublicTestResultDto(item.Test.Id, item.Test.Name, item.Run.Passed,
+                item.Test.Input, item.Test.ExpectedOutput, item.Run.Actual, item.Run.Error))
             .ToArray();
         return new LevelEvaluationDto(passed, publicResults, orderedVersionIds.Where(completedIds.Contains).ToArray(), attempt.Status == "Completed");
+    }
+
+    private static bool CanEvaluate(Attempt attempt, Guid versionId)
+    {
+        var versions = JsonSerializer.Deserialize<List<Guid>>(attempt.LevelVersionIdsJson) ?? [];
+        if (!versions.Contains(versionId)) return false;
+        if (attempt.Steps.Count > 0)
+        {
+            var step = attempt.Steps.SingleOrDefault(s => s.Kind == "level" && s.LevelVersionId == versionId);
+            if (step is null) return false;
+            if (!step.Completed && attempt.ProgressionMode == CaseProgressionMode.Sequential
+                && attempt.Steps.OrderBy(s => s.Order).First(s => !s.Completed).Id != step.Id)
+                throw new AttemptProgressConflictException();
+        }
+        else
+        {
+            var completed = attempt.LevelResults.Where(r => r.Completed).Select(r => r.LevelVersionId).ToHashSet();
+            if (versions.TakeWhile(id => id != versionId).Any(id => !completed.Contains(id)))
+                throw new AttemptProgressConflictException();
+        }
+        return true;
     }
 
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();

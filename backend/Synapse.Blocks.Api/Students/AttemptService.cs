@@ -108,7 +108,7 @@ public sealed class AttemptService(AppDbContext db, MarkdownRenderer markdownRen
         string? continuationToken,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext({0}))", [attemptId.ToString()], cancellationToken);
         var attempt = await FindAttemptAsync(caseId, attemptId, continuationToken, cancellationToken);
         if (attempt is null) return null;
@@ -133,11 +133,12 @@ public sealed class AttemptService(AppDbContext db, MarkdownRenderer markdownRen
         return await ToDtoAsync(attempt, shareToken, cancellationToken);
     }
 
-    internal async Task<Attempt?> FindAttemptAsync(Guid caseId, Guid attemptId, string? continuationToken, CancellationToken cancellationToken)
+    internal async Task<Attempt?> FindAttemptAsync(Guid caseId, Guid attemptId, string? continuationToken, CancellationToken cancellationToken, bool tracking = true)
     {
         var participant = await FindParticipantAsync(caseId, continuationToken, cancellationToken);
         if (participant is null) return null;
-        return await db.Attempts.Include(item => item.LevelResults).Include(item => item.Steps)
+        var query = tracking ? db.Attempts.AsTracking() : db.Attempts.AsNoTracking();
+        return await query.Include(item => item.LevelResults).Include(item => item.Steps)
             .FirstOrDefaultAsync(item => item.Id == attemptId && item.CaseId == caseId && item.ParticipantId == participant.Id, cancellationToken);
     }
 

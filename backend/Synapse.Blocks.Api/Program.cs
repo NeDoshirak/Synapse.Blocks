@@ -96,6 +96,12 @@ builder.Services.AddScoped<CaseService>();
 builder.Services.AddScoped<PlatformCaseService>();
 builder.Services.AddScoped<ShareLinkService>();
 builder.Services.AddScoped<AttemptService>();
+builder.Services.AddHttpClient<ProgramEvaluatorClient>(http =>
+{
+    http.BaseAddress = new Uri(builder.Configuration["Evaluator:BaseUrl"] ?? "http://localhost:5082/");
+    http.Timeout = TimeSpan.FromSeconds(15);
+    http.MaxResponseContentBufferSize = 32 * 1024 * 1024;
+});
 builder.Services.AddScoped<ProgramEvaluationService>();
 builder.Services.AddScoped<CaseArchiveService>();
 builder.Services.AddScoped<CaseReportService>();

@@ -32,8 +32,8 @@ public sealed class BestProgressTests(PostgreSqlFixture database) : IClassFixtur
         Assert.Equal(2, participant.GetProperty("bestProgress").GetInt32());
         var attempts = participant.GetProperty("attempts").EnumerateArray().ToArray();
         Assert.Equal(3, attempts.Length);
-        Assert.Equal(new[] { 1, 2, 2 }, attempts.Select(attempt => attempt.GetProperty("completedLevelCount").GetInt32()));
-        Assert.Equal(2, attempts.Count(attempt => attempt.GetProperty("completedLevelCount").GetInt32() == 2));
+        Assert.Equal(new[] { 1, 2, 2 }, attempts.Select(attempt => attempt.GetProperty("completedStepCount").GetInt32()));
+        Assert.Equal(2, attempts.Count(attempt => attempt.GetProperty("completedStepCount").GetInt32() == 2));
     }
 
     [Fact]

@@ -10,7 +10,7 @@ export default function PasswordResetPage() {
   const token = params.get("token") ?? "";
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const submit = async ({ newPassword, confirmPassword }: { newPassword: string; confirmPassword: string }) => {
+  const submit = async ({ newPassword }: { newPassword: string; confirmPassword: string }) => {
     setError("");
     try {
       await apiClient.request("/api/auth/password-reset/complete", { method: "POST", body: JSON.stringify({ email, token, newPassword }) });

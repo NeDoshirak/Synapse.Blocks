@@ -22,7 +22,7 @@ internal static class CaseTestSupport
     }
 
     public static Task<HttpResponseMessage> CreateCaseAsync(HttpClient client, string title, params Guid[] versionIds)
-        => client.PostAsJsonAsync("/api/teacher/cases", new { caseType = "orderedLevels", title, description = "A classroom case", orderedLevelVersionIds = versionIds });
+        => client.PostAsJsonAsync("/api/teacher/cases", new { caseType = "orderedLevels", title, description = "A classroom case", sections = new[] { new { items = versionIds.Select(id => new { kind = "level", levelVersionId = id }) } } });
 
     public static async Task<Guid> GetCaseIdAsync(HttpResponseMessage response)
     {

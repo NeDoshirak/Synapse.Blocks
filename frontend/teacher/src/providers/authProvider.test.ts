@@ -6,9 +6,13 @@ const response = (status: number, body?: unknown) => new Response(body === undef
 
 describe("teacher cookie authentication", () => {
   beforeEach(() => { vi.restoreAllMocks(); apiClient.invalidateCsrf(); });
-  it("signs in with same-origin cookie credentials", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(response(200, { requestToken: "csrf" })).mockResolvedValueOnce(response(200));
-    await expect(authProvider.login({ email: "teacher@example.test", password: "secret" })).resolves.toEqual({ success: true, redirectTo: "/" });
+  it.each([
+    ["authenticated", "/"],
+    ["authenticatorSetup", "/authenticator-setup"],
+    ["twoFactor", "/two-factor-challenge"],
+  ])("uses cookie credentials and follows the %s step", async (nextStep, redirectTo) => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(response(200, { requestToken: "csrf" })).mockResolvedValueOnce(response(200, { nextStep }));
+    await expect(authProvider.login({ email: "teacher@example.test", password: "secret" })).resolves.toEqual({ success: true, redirectTo });
     expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/auth/sign-in");
     expect(fetchMock.mock.calls.at(-1)?.[1]?.credentials).toBe("include");
     expect(new Headers(fetchMock.mock.calls.at(-1)?.[1]?.headers).get("RequestVerificationToken")).toBe("csrf");

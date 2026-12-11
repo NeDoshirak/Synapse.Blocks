@@ -1,5 +1,9 @@
-using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
+using Synapse.Blocks.Api.Auth;
+using Synapse.Blocks.Api.Contracts.Auth;
 
 namespace Synapse.Blocks.Api.Tests.Infrastructure;
 
@@ -11,36 +15,53 @@ public static class TeacherTestClients
 
     public static async Task<HttpClient> CreateAsync(ApiWebApplicationFactory factory)
     {
-        using var admin = factory.CreateClient(new() { HandleCookies = true });
-        var csrf = await admin.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
-        admin.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
-        var login = await admin.PostAsJsonAsync("/api/auth/sign-in", new { email = AdminEmail, password = AdminPassword });
-        if (login.StatusCode != HttpStatusCode.OK) throw new InvalidOperationException("Test platform admin sign-in failed.");
-        csrf = await admin.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
-        admin.DefaultRequestHeaders.Remove("RequestVerificationToken");
-        admin.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
-
+        using var admin = await SignInAsync(factory, AdminEmail, AdminPassword);
         var email = $"teacher-{Guid.NewGuid():N}@example.test";
         var issued = await admin.PostAsJsonAsync("/api/platform/invitations", new { email });
-        if (issued.StatusCode != HttpStatusCode.Created) throw new InvalidOperationException("Test teacher invitation could not be created.");
-        var invitation = await issued.Content.ReadFromJsonAsync<InvitationDto>();
-        csrf = await admin.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
-        admin.DefaultRequestHeaders.Remove("RequestVerificationToken");
-        admin.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
-        var accepted = await admin.PostAsJsonAsync("/api/platform/invitations/accept", new { token = invitation!.Token, password = TeacherPassword });
-        if (accepted.StatusCode != HttpStatusCode.OK) throw new InvalidOperationException("Test teacher invitation could not be accepted.");
+        issued.EnsureSuccessStatusCode();
+        var token = await ReadInvitationTokenAsync(issued);
+        var accepted = await admin.PostAsJsonAsync("/api/platform/invitations/accept",
+            new { token, password = TeacherPassword, firstName = "Test", lastName = "Teacher" });
+        accepted.EnsureSuccessStatusCode();
+        return await SignInAsync(factory, email, TeacherPassword);
+    }
 
-        var teacher = factory.CreateClient(new() { HandleCookies = true });
-        csrf = await teacher.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
-        teacher.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
-        var teacherLogin = await teacher.PostAsJsonAsync("/api/auth/sign-in", new { email, password = TeacherPassword });
-        if (teacherLogin.StatusCode != HttpStatusCode.OK) throw new InvalidOperationException("Test teacher sign-in failed.");
-        csrf = await teacher.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
-        teacher.DefaultRequestHeaders.Remove("RequestVerificationToken");
-        teacher.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
-        return teacher;
+    public static async Task<string> ReadInvitationTokenAsync(HttpResponseMessage response)
+    {
+        var invitation = await response.Content.ReadFromJsonAsync<InvitationCreatedDto>();
+        return QueryHelpers.ParseQuery(new Uri(invitation!.InvitationUrl).Query)["token"].Single()!;
+    }
+
+    public static async Task<HttpClient> SignInAsync(ApiWebApplicationFactory factory, string email, string password)
+    {
+        var client = factory.CreateClient(new() { HandleCookies = true });
+        // Provision a real recovery factor for the disposable fixture account, then sign in over HTTP.
+        using var scope = factory.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = (await users.FindByEmailAsync(email))!;
+        if (!user.TwoFactorEnabled)
+        {
+            Assert.True((await users.ResetAuthenticatorKeyAsync(user)).Succeeded);
+            Assert.True((await users.SetTwoFactorEnabledAsync(user, true)).Succeeded);
+        }
+        var recoveryCode = Assert.Single((await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 1))!);
+
+        await RefreshCsrfAsync(client);
+        var login = await client.PostAsJsonAsync("/api/auth/sign-in", new { email, password });
+        login.EnsureSuccessStatusCode();
+        Assert.Equal("twoFactor", (await login.Content.ReadFromJsonAsync<AuthStepDto>())!.NextStep);
+        var verified = await client.PostAsJsonAsync("/api/auth/recovery-codes/sign-in", new { code = recoveryCode });
+        verified.EnsureSuccessStatusCode();
+        await RefreshCsrfAsync(client);
+        return client;
+    }
+
+    private static async Task RefreshCsrfAsync(HttpClient client)
+    {
+        var csrf = await client.GetFromJsonAsync<CsrfDto>("/api/auth/csrf");
+        client.DefaultRequestHeaders.Remove("RequestVerificationToken");
+        client.DefaultRequestHeaders.Add("RequestVerificationToken", csrf!.RequestToken);
     }
 
     private sealed record CsrfDto(string RequestToken);
-    private sealed record InvitationDto(string Token);
 }

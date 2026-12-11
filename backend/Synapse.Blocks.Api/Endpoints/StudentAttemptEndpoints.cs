@@ -121,6 +121,10 @@ public static class StudentAttemptEndpoints
                 var evaluation = await evaluator.EvaluateAsync(sharedCase, context.Request.Cookies[ContinuationCookie] ?? "", attemptId, levelVersionId, program, ct);
                 return evaluation is null ? Results.NotFound() : Results.Ok(evaluation);
             }
+            catch (EvaluatorUnavailableException)
+            {
+                return Results.Problem("Program evaluation is temporarily unavailable.", statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
             catch (ProgramEvaluationSizeException)
             {
                 return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);

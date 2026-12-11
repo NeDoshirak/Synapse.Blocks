@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../backend/Synapse.Blocks.Evaluator/Synapse.Blocks.Evaluator.csproj" />
     <ProjectReference Include="../../backend/Synapse.Blocks.Api/Synapse.Blocks.Api.csproj" />
   </ItemGroup>
 

@@ -39,7 +39,7 @@ public class StudentCaseStoreTests
         Assert.Equal(Guid.Parse("00000000-0000-0000-0000-000000000001"), attempt.AttemptId);
         Assert.Contains("Ada   Lovelace", handler.Requests[1].Body);
         Assert.Equal("csrf", handler.Requests[1].RequestVerificationToken);
-        Assert.All(handler.Requests, request => Assert.Contains(request.Options, key => key.Contains("credentials", StringComparison.OrdinalIgnoreCase)));
+        Assert.All(handler.Requests, request => Assert.Equal("include", request.Credentials));
     }
 
     [Fact]
@@ -59,9 +59,12 @@ public class StudentCaseStoreTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
-            Requests.Add(new CapturedRequest(request.RequestUri!.ToString(), body, request.Headers.TryGetValues("RequestVerificationToken", out var values) ? values.Single() : null, request.Options.Select(option => option.Key).ToArray()));
+            request.Options.TryGetValue(new HttpRequestOptionsKey<IDictionary<string, object>>("WebAssemblyFetchOptions"), out var fetch);
+            Requests.Add(new CapturedRequest(request.RequestUri!.ToString(), body,
+                request.Headers.TryGetValues("RequestVerificationToken", out var values) ? values.Single() : null,
+                fetch is not null && fetch.TryGetValue("credentials", out var mode) ? mode as string : null));
             return _responses.Count == 0 ? new HttpResponseMessage(HttpStatusCode.NotFound) : _responses.Dequeue()(request);
         }
     }
-    private sealed record CapturedRequest(string Url, string Body, string? RequestVerificationToken, string[] Options);
+    private sealed record CapturedRequest(string Url, string Body, string? RequestVerificationToken, string? Credentials);
 }

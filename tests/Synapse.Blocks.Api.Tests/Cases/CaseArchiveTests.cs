@@ -28,7 +28,7 @@ public sealed class CaseArchiveTests(PostgreSqlFixture database) : IClassFixture
         Assert.Equal(HttpStatusCode.NotFound, (await teacher.GetAsync($"/api/student/cases/{token}")).StatusCode);
         using var archived = System.Text.Json.JsonDocument.Parse(await (await teacher.GetAsync($"/api/teacher/cases/{caseId}")).Content.ReadAsStringAsync());
         Assert.True(archived.RootElement.GetProperty("archived").GetBoolean());
-        Assert.Single(archived.RootElement.GetProperty("levels").EnumerateArray());
+        Assert.Single(archived.RootElement.GetProperty("sections")[0].GetProperty("items").EnumerateArray());
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var preservedAttempt = await db.Attempts.AsNoTracking().SingleAsync(attempt => attempt.Id == attemptId);

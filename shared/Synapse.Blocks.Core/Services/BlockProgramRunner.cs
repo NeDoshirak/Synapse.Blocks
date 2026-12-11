@@ -17,6 +17,11 @@ public sealed partial class BlockProgramRunner
 
     public IReadOnlyList<string> Validate(BlockProgram program)
     {
+        if (program.Nodes is null || program.Connections is null
+            || program.Nodes.Any(n => n is null || n.Config is null || n.VariableName is null
+                || n.VariableInitialValue is null || n.VariableOperand is null)
+            || program.Connections.Any(edge => edge is null))
+            return ["Некорректные поля блоков или связей."];
         var issues = new List<string>();
         var inputs = program.Nodes.Where(node => node.Kind == BlockKind.Input).ToList();
         var outputs = program.Nodes.Where(node => node.Kind == BlockKind.Output).ToList();
@@ -24,6 +29,7 @@ public sealed partial class BlockProgramRunner
         if (outputs.Count != 1) issues.Add("Нужен ровно один блок «Выход».");
 
         var nodeIds = program.Nodes.Select(node => node.Id).ToHashSet();
+        if (nodeIds.Count != program.Nodes.Count) issues.Add("У блоков должны быть разные идентификаторы.");
         if (program.Connections.Any(edge => !nodeIds.Contains(edge.FromNodeId) || !nodeIds.Contains(edge.ToNodeId)))
             issues.Add("Одна из связей ведёт к удалённому блоку.");
         if (program.Connections.GroupBy(edge => (edge.FromNodeId, edge.Port)).Any(group => group.Count() > 1))
@@ -73,11 +79,12 @@ public sealed partial class BlockProgramRunner
         return visited.Contains(nodeId);
     }
 
-    public IReadOnlyList<TestRunResult> RunAll(BlockProgram program, LevelDefinition level)
+    public IReadOnlyList<TestRunResult> RunAll(BlockProgram program, LevelDefinition level, CancellationToken cancellationToken = default)
     {
         return level.Tests.Select(test =>
         {
-            var execution = Run(program, test.Input);
+            cancellationToken.ThrowIfCancellationRequested();
+            var execution = Run(program, test.Input, cancellationToken);
             var passed = execution.Success && ValuesEqual(execution.Output, test.ExpectedOutput);
             return new TestRunResult(
                 test.Id,
@@ -91,7 +98,7 @@ public sealed partial class BlockProgramRunner
         }).ToList();
     }
 
-    public ProgramExecution Run(BlockProgram program, string rawInput)
+    public ProgramExecution Run(BlockProgram program, string rawInput, CancellationToken cancellationToken = default)
     {
         // Валидируем обязательные границы программы до обхода графа.
         var inputNodes = program.Nodes.Where(node => node.Kind == BlockKind.Input).ToList();
@@ -144,6 +151,7 @@ public sealed partial class BlockProgramRunner
 
         for (var step = 0; step < MaxSteps; step++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var executing = current;
             var before = FormatValue(value);
             visited.Add(executing.Id);

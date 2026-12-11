@@ -12,3 +12,5 @@
 !.env.example
 tests/
 docs/
+
+artifacts/
